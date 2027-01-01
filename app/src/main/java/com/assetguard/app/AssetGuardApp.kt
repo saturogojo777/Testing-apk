@@ -1,12 +1,18 @@
 package com.assetguard.app
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -66,96 +72,103 @@ fun AssetGuardApp(onFinish: () -> Unit) {
         navController.navigate(Routes.comingSoon(phase, key))
     }
 
+    AssetGuardSystemBars(themeMode = themeMode)
     AssetGuardTheme(themeMode = themeMode) {
-        NavHost(
-            navController = navController,
-            startDestination = Routes.SPLASH
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
         ) {
-            composable(Routes.SPLASH) {
-                SplashScreen(
-                    onRoutingComplete = {
-                        val destination = if (onboardingComplete) {
-                            Routes.DASHBOARD
-                        } else {
-                            Routes.ONBOARDING_1
+            NavHost(
+                modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
+                navController = navController,
+                startDestination = Routes.SPLASH
+            ) {
+                composable(Routes.SPLASH) {
+                    SplashScreen(
+                        onRoutingComplete = {
+                            val destination = if (onboardingComplete) {
+                                Routes.DASHBOARD
+                            } else {
+                                Routes.ONBOARDING_1
+                            }
+                            navController.navigate(destination) {
+                                popUpTo(Routes.SPLASH) { inclusive = true }
+                                launchSingleTop = true
+                            }
                         }
-                        navController.navigate(destination) {
-                            popUpTo(Routes.SPLASH) { inclusive = true }
-                            launchSingleTop = true
+                    )
+                }
+                composable(Routes.ONBOARDING_1) {
+                    BackHandler { onFinish() }
+                    OnboardingScreen(
+                        slide = 1,
+                        onPrimaryAction = { navController.navigate(Routes.ONBOARDING_2) },
+                        onSkip = {
+                            completeOnboarding()
+                            openDashboardFromOnboarding()
                         }
-                    }
-                )
-            }
-            composable(Routes.ONBOARDING_1) {
-                BackHandler { onFinish() }
-                OnboardingScreen(
-                    slide = 1,
-                    onPrimaryAction = { navController.navigate(Routes.ONBOARDING_2) },
-                    onSkip = {
-                        completeOnboarding()
-                        openDashboardFromOnboarding()
-                    }
-                )
-            }
-            composable(Routes.ONBOARDING_2) {
-                BackHandler { navController.popBackStack() }
-                OnboardingScreen(
-                    slide = 2,
-                    onPrimaryAction = {
-                        completeOnboarding()
-                        openDashboardFromOnboarding()
-                    },
-                    onSkip = {
-                        completeOnboarding()
-                        openDashboardFromOnboarding()
-                    }
-                )
-            }
-            composable(Routes.DASHBOARD) {
-                DashboardScreen(
-                    assets = assets,
-                    onDashboard = { navigateTab(Routes.DASHBOARD) },
-                    onAssets = { openComingSoon(2, "assets") },
-                    onAddOption = { phase, key -> openComingSoon(phase, key) },
-                    onReminders = { openComingSoon(4, "reminders") },
-                    onSettings = { navigateTab(Routes.SETTINGS) }
-                )
-            }
-            composable(Routes.SETTINGS) {
-                SettingsScreen(
-                    onDashboard = { navigateTab(Routes.DASHBOARD) },
-                    onAssets = { openComingSoon(2, "assets") },
-                    onAddOption = { phase, key -> openComingSoon(phase, key) },
-                    onReminders = { openComingSoon(4, "reminders") },
-                    onSettings = { navigateTab(Routes.SETTINGS) },
-                    onAppearance = { navController.navigate(Routes.APPEARANCE) },
-                    onComingSoon = { phase, key -> openComingSoon(phase, key) }
-                )
-            }
-            composable(Routes.APPEARANCE) {
-                AppearanceScreen(
-                    currentMode = themeMode,
-                    onModeSelected = { mode: ThemeMode ->
-                        preferences.themeMode = mode
-                        themeMode = mode
-                    },
-                    onBack = { navController.popBackStack() }
-                )
-            }
-            composable(
-                route = "${Routes.COMING_SOON}/{phase}/{key}",
-                arguments = listOf(
-                    navArgument("phase") { type = NavType.IntType },
-                    navArgument("key") { type = NavType.StringType }
-                )
-            ) { entry ->
-                val phase = entry.arguments?.getInt("phase") ?: 2
-                val key = entry.arguments?.getString("key") ?: "feature"
-                ComingSoonScreen(
-                    phase = phase,
-                    feature = featureName(key),
-                    onBack = { navController.popBackStack() }
-                )
+                    )
+                }
+                composable(Routes.ONBOARDING_2) {
+                    BackHandler { navController.popBackStack() }
+                    OnboardingScreen(
+                        slide = 2,
+                        onPrimaryAction = {
+                            completeOnboarding()
+                            openDashboardFromOnboarding()
+                        },
+                        onSkip = {
+                            completeOnboarding()
+                            openDashboardFromOnboarding()
+                        }
+                    )
+                }
+                composable(Routes.DASHBOARD) {
+                    DashboardScreen(
+                        assets = assets,
+                        onDashboard = { navigateTab(Routes.DASHBOARD) },
+                        onAssets = { openComingSoon(2, "assets") },
+                        onAddOption = { phase, key -> openComingSoon(phase, key) },
+                        onReminders = { openComingSoon(4, "reminders") },
+                        onSettings = { navigateTab(Routes.SETTINGS) }
+                    )
+                }
+                composable(Routes.SETTINGS) {
+                    SettingsScreen(
+                        onDashboard = { navigateTab(Routes.DASHBOARD) },
+                        onAssets = { openComingSoon(2, "assets") },
+                        onAddOption = { phase, key -> openComingSoon(phase, key) },
+                        onReminders = { openComingSoon(4, "reminders") },
+                        onSettings = { navigateTab(Routes.SETTINGS) },
+                        onAppearance = { navController.navigate(Routes.APPEARANCE) },
+                        onComingSoon = { phase, key -> openComingSoon(phase, key) }
+                    )
+                }
+                composable(Routes.APPEARANCE) {
+                    AppearanceScreen(
+                        currentMode = themeMode,
+                        onModeSelected = { mode: ThemeMode ->
+                            preferences.themeMode = mode
+                            themeMode = mode
+                        },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable(
+                    route = "${Routes.COMING_SOON}/{phase}/{key}",
+                    arguments = listOf(
+                        navArgument("phase") { type = NavType.IntType },
+                        navArgument("key") { type = NavType.StringType }
+                    )
+                ) { entry ->
+                    val phase = entry.arguments?.getInt("phase") ?: 2
+                    val key = entry.arguments?.getString("key") ?: "feature"
+                    ComingSoonScreen(
+                        phase = phase,
+                        feature = featureName(key),
+                        onBack = { navController.popBackStack() }
+                    )
+                }
             }
         }
     }

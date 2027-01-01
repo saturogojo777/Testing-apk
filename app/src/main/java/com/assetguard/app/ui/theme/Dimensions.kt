@@ -26,5 +26,5 @@ val AssetGuardShapes = Shapes(
     small = RoundedCornerShape(AssetGuardSpacing.button),
     medium = RoundedCornerShape(AssetGuardSpacing.card),
     large = RoundedCornerShape(AssetGuardSpacing.sheetTop),
-    extraLarge = RoundedCornerShape(AssetGuardSpacing.pill)
+    extraLarge = RoundedCornerShape(AssetGuardSpacing.sheetTop)
 )

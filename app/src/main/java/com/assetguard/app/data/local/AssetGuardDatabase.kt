@@ -27,7 +27,7 @@ abstract class AssetGuardDatabase : RoomDatabase() {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     AssetGuardDatabase::class.java,
-                    "assetguard-phase1.db"
+                    "assetguard.db"
                 ).addCallback(
                     object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
