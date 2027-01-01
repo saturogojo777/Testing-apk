@@ -34,6 +34,8 @@ fun SettingsScreen(
     onReminders: () -> Unit,
     onSettings: () -> Unit,
     onAppearance: () -> Unit,
+    onCategories: () -> Unit,
+    onCurrency: () -> Unit,
     onComingSoon: (phase: Int, key: String) -> Unit
 ) {
     val tokens = LocalAssetGuardColors.current
@@ -52,19 +54,24 @@ fun SettingsScreen(
         ) {
             ScreenHeader(title = "Settings")
             SettingsRow(
+                title = "Assets",
+                subtitle = "Room-backed list, search and passport",
+                onClick = onAssets
+            )
+            SettingsRow(
                 title = "Appearance",
                 subtitle = "Light, dark, or follow system",
                 onClick = onAppearance
             )
             SettingsRow(
                 title = "Categories",
-                subtitle = "Coming in Phase 2",
-                onClick = { onComingSoon(2, "categories") }
+                subtitle = "Create, rename and safely delete custom categories",
+                onClick = onCategories
             )
             SettingsRow(
                 title = "Currency & units",
-                subtitle = "Coming in Phase 2",
-                onClick = { onComingSoon(2, "currency") }
+                subtitle = "Display currency and date format",
+                onClick = onCurrency
             )
             SettingsRow(
                 title = "Backup & restore",
@@ -78,7 +85,7 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(AssetGuardSpacing.space24))
             Text(
-                text = "Version 1.0-phase1 · local-only foundation",
+                text = "Version 1.0-phase2 · local-only foundation",
                 color = tokens.textSecondary,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(AssetGuardSpacing.space16)

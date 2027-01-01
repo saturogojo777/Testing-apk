@@ -72,7 +72,7 @@ fun BottomNavigationShell(
                     label = { BottomNavigationLabel("Dashboard") }
                 )
                 NavigationBarItem(
-                    selected = false,
+                    selected = selectedRoute == Routes.ASSETS,
                     onClick = onAssets,
                     icon = {
                         Icon(Icons.Outlined.Inventory2, contentDescription = "Assets")
@@ -162,7 +162,7 @@ private fun AddOptionsSheet(
         )
         Spacer(Modifier.height(16.dp))
         AddOptionButton(
-            label = "Add manually — Coming in Phase 2",
+            label = "Add manually",
             onClick = { onOptionSelected(2, "add") }
         )
         AddOptionButton(
