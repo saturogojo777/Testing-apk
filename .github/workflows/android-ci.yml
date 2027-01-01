@@ -40,15 +40,20 @@ jobs:
       - name: assembleDebug
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Write commit SHA metadata
+      - name: Write commit SHA and APK metadata
         if: success()
         run: |
           mkdir -p app/build/outputs/apk/debug
+          apk_size=$(stat -c %s app/build/outputs/apk/debug/app-debug.apk)
+          apk_sha256=$(sha256sum app/build/outputs/apk/debug/app-debug.apk | cut -d ' ' -f 1)
           {
             echo "commit_sha=${{ github.sha }}"
             echo "ref=${{ github.ref }}"
             echo "workflow=${{ github.workflow }}"
+            echo "apk_size_bytes=${apk_size}"
+            echo "apk_sha256=${apk_sha256}"
           } > app/build/outputs/apk/debug/build-metadata.txt
+          echo "::notice::APK_SIZE_BYTES=${apk_size}; APK_SHA256=${apk_sha256}"
 
       - name: Upload debug APK and commit metadata
         uses: actions/upload-artifact@v4
