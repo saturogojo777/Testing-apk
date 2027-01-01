@@ -1,7 +1,7 @@
 # AssetGuard — Feature & Development Tracker
 
-> **Status:** G1 approved — Phase 1 implementation in progress
-> **Current phase:** 1 — Android Foundation, Theme, Room DB & CI Debug APK
+> **Status:** Phase 1 merged and device QA passed; Phase 2 code written / CI compiled — Phase 2 device QA pending
+> **Current phase:** 2 — Assets Core, Categories, Search/Filters & local preferences
 > **Last updated:** 2027-01-01
 
 **States:** Planned → Designed → Approved → In Development → Implemented → Tested → Blocked; **Deferred** means post-MVP/not currently authorized.
@@ -23,10 +23,10 @@
 - **GitHub Actions CI is the authoritative Android build/test runner**, producing a debug APK and running tests. Arena has no Android SDK/emulator; local compilation and device tests are not claimed.
 - **Screen reconciliation:** the user approved implementing the five documented foundation screens (`S-SPL-01`, `S-ONB-01/02`, `S-SET-01`, `S-SET-05`) **plus the explicitly requested `S-HOME-01` Dashboard shell**. This is six implemented routes; the audited 5/9/5/8 phase inventory remains unchanged because full Dashboard/assets functionality stays in Phase 2.
 - Foundation screens only: no Categories, Barcode/QR, Currency & Units feature screen, CameraX, OCR, Backup, PDF export, or permission wall is implemented in Phase 1.
-- **Code Written:** ✅ Phase 1 source, Gradle wrapper/catalog, Room layer, Compose UI, unit tests, migration scaffold, and CI workflow are implemented through commit `d54549d`.
-- **CI Compiled:** ✅ GitHub Actions run `53104686357` passed `lintDebug`, `testDebugUnitTest` (8 JVM tests), Android-test Kotlin compilation, and `assembleDebug` for commit `d54549d`; the debug APK artifact was uploaded.
-- **Device Tested:** ⏳ not run — no emulator/device result exists yet.
-- **Depends on:** G1 approval (approved). **Status:** In Development — stop after Phase 1 review/device test.
+- **Code Written:** ✅ Phase 1 source, Gradle wrapper/catalog, Room layer, Compose UI, unit tests, migration scaffold, and CI workflow are implemented through commit `ea8bf0e`; PR #1 was merged as `55f1346`.
+- **CI Compiled:** ✅ GitHub Actions run `53108645736` and PR run `53108648821` passed `lintDebug`, `testDebugUnitTest` (8 JVM tests), Android-test Kotlin compilation, and `assembleDebug` for commit `ea8bf0e`; the debug APK artifact was uploaded.
+- **Device Tested:** ✅ user-reported real-phone QA passed all six Phase 1 fixes at `ea8bf0e` (a user report, not an assistant device test).
+- **Depends on:** G1 approval (approved). **Status:** Merged; Phase 2 is the current implementation phase.
 
 ### Phase 2 — Assets core, Categories & formatting *(MVP: 9 screens)*
 - `S-HOME-01`, `S-AST-01` list, `S-AST-02` passport, `S-AST-03` add, `S-AST-06` edit, `D-02` delete.
@@ -34,7 +34,10 @@
 - `S-AST-11` Customizable Asset Categories: create/rename and safe deletion; linked assets move to **Uncategorized**, never get deleted.
 - `S-SET-07` basic locale/currency/date formatting; no silent currency conversion.
 - Empty/loading/error states and draft retention.
-- **Depends on:** Phase 1. **Status:** Planned
+- **Code Written:** ✅ Phase 2 asset CRUD, Passport/timeline, category management, search/filter/sort, currency/date preferences, Dashboard statistics, and JVM tests are implemented through code commit `fc006c6`.
+- **CI Compiled:** ✅ run `53112673064` passed `lintDebug`, `testDebugUnitTest` (19 JVM tests), Android-test Kotlin compilation, and `assembleDebug` for `fc006c6`; PR #2 checks track subsequent documentation-only updates.
+- **Device Tested:** ⏳ pending the user's real-phone Phase 2 audit; no Phase 2 device result is claimed.
+- **Depends on:** merged Phase 1. **Status:** Code Written / CI Compiled — stop after PR #2 CI and user review.
 
 ### Phase 3 — Capture, OCR, Barcode/QR & documents *(MVP: 5 screens)*
 - `S-AST-04` camera (CameraX; contextual permission), `S-AST-05` editable OCR review (bundled ML Kit Latin model; includes Warranty End Date), receipt import.
@@ -147,7 +150,8 @@ post-MVP capabilities, not dependencies of the MVP critical path.
 | Date | Gate | Decision | By |
 |---|---|---|---|
 | 2027-01-01 | G1 | ✅ Approved — docs-only MVP sync; Phase 1 native implementation authorized only | User |
-| 2027-01-01 | Phase 1 | Code written and CI compiled; device test and user review remain pending | Arena / User review pending |
+| 2027-01-01 | Phase 1 | ✅ Merged as `55f1346`; user real-device QA passed | User |
+| 2027-01-01 | Phase 2 | Code written and CI compiled at `fc006c6`; real-device audit pending | Arena / User review pending |
 
 ---
 
@@ -161,7 +165,7 @@ post-MVP capabilities, not dependencies of the MVP critical path.
 | B04 | Reference images have known defects; nine image references remain pending | Low | Ignore logged defects; `S-AST-11`/`S-AST-12` are text-spec only; no placeholders or fabricated PNGs |
 | B05 | WorkManager/OS battery delay can move reminder delivery | Medium | Test the documented non-exact daily window; never assert an exact alarm |
 | B06 | Barcode false lookup or duplicate scans | Medium | Offline-only decode; only serialNumber/sku/model; duplicate debounce; no online product DB or auto-warranty claim |
-| B07 | Arena has no Android SDK/emulator; device evidence is still pending | High for release claims | CI compile/unit/APK evidence is complete for Phase 1; require explicit emulator/device review before Phase 2 |
+| B07 | Phase 2 real-device evidence is still pending | High for release claims | Phase 1 user QA passed; require explicit Phase 2 device review before Phase 3 |
 
 ---
 

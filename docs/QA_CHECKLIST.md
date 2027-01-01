@@ -1,6 +1,6 @@
 # AssetGuard — QA Checklist
 
-> **Status:** Phase 1 code written · CI compiled · device QA pending · **Version:** 1.0-draft
+> **Status:** Phase 1 merged and device QA passed · Phase 2 code written / CI compiled · Phase 2 device QA pending · **Version:** 1.0-phase2-draft
 > Used per phase and at final release. A feature is not "done" until every applicable row passes.
 >
 > **Prototype verification (2027-01-01):** `prototype/test/smoke.test.js` passed **66/66** jsdom journey checks. This covers prototype navigation and simulated data flows only; it does not verify CameraX, ML Kit OCR, Room, WorkManager, native exports, biometrics, or device accessibility. Prototype issues found and fixed include stale overlay timers, dead placeholder actions, missing undo, incomplete delete confirmation, and OCR-to-form state loss.
@@ -9,11 +9,14 @@
 
 | Check | Status | Evidence / limitation |
 |---|---|---|
-| **Code Written** | ✅ Complete through `d54549d` | Single `:app` Kotlin/Compose project, theme/components, six-route shell, Room layer, warranty utilities/tests, migration scaffold, and CI workflow. |
-| **CI Compiled** | ✅ Passed in run `53104686357` | `lintDebug`, `testDebugUnitTest`, Android-test Kotlin compilation, and `assembleDebug` passed for commit `d54549d`; APK artifact upload also passed. |
-| **Device Tested** | ⏳ Not run | Arena has no Android SDK/emulator. No install, launch, navigation, theme-persistence, or migration-device result is claimed. |
-| JVM unit tests | 8 written; CI task passed | Month/year/leap-year and warranty boundary cases are in `WarrantyUtilsTest.kt`; `testDebugUnitTest` passed in run `53104686357`. No local JVM run is claimed. |
-| Instrumentation migration test | Scaffold written; compiled in CI; device not run | v1 creation/validation scaffold is present; Android-test Kotlin compilation passed in CI. Device/emulator execution remains pending. |
+| **Phase 1 Code Written** | ✅ Complete through `ea8bf0e` | Single `:app` Kotlin/Compose project, theme/components, six-route shell, Room layer, warranty utilities/tests, migration scaffold, and CI workflow; PR #1 merged as `55f1346`. |
+| **Phase 1 CI Compiled** | ✅ Passed in runs `53108645736` and `53108648821` | `lintDebug`, `testDebugUnitTest`, Android-test Kotlin compilation, and `assembleDebug` passed for commit `ea8bf0e`; APK artifact upload also passed. |
+| **Phase 1 Device Tested** | ✅ User-reported real-phone QA passed | The user reported that all six Phase 1 fixes passed at `ea8bf0e`; this is the user’s report, not an assistant device test. |
+| **Phase 1 JVM unit tests** | 8 written; CI task passed | Month/year/leap-year and warranty boundary cases are in `WarrantyUtilsTest.kt`; `testDebugUnitTest` passed in run `53108645736`. No local JVM run is claimed. |
+| **Phase 1 instrumentation migration test** | Scaffold written; compiled in CI; device not run | v1 creation/validation scaffold is present; Android-test Kotlin compilation passed in CI. Device/emulator execution remains pending. |
+| **Phase 2 Code Written** | ✅ Complete through code commit `fc006c6` | Asset CRUD/Passport/timeline, category safe deletion, search/filter/sort, currency/date preferences, Dashboard statistics, and JVM tests are implemented. |
+| **Phase 2 CI Compiled** | ✅ Passed in run `53112673064` | `lintDebug`, `testDebugUnitTest` (19 JVM tests), Android-test Kotlin compilation, and `assembleDebug` passed for `fc006c6`; PR #2 checks track later documentation-only updates. |
+| **Phase 2 Device Tested** | ⏳ Pending | The user will audit the code and test Phase 2 on a real phone. No Phase 2 install, navigation, persistence, or device result is claimed. |
 
 ---
 
@@ -124,8 +127,8 @@
 | Phase | Tests run | Pass | Fail | Notes |
 |---|---:|---:|---:|---|
 | 0 — prototype | 66 jsdom journey checks | 66 | 0 | Simulated web flows only; native tests pending |
-| 1 | 8 JVM unit tests passed in CI; Android-test compilation passed; device run pending | 8 CI JVM tests | 0 CI JVM failures | Run `53104686357`; no emulator/device test claimed |
-| 2 | — | — | — | pending |
+| 1 | 8 JVM unit tests passed in CI; Android-test compilation passed; user real-device QA passed | 8 CI JVM tests | 0 CI JVM failures | Runs `53108645736`/`53108648821`; user verified all six fixes |
+| 2 | 19 JVM unit tests passed in CI; Android-test compilation passed; device run pending | 19 CI JVM tests | 0 CI JVM failures | Run `53112673064`; Phase 2 real-device audit pending |
 | 3 | — | — | — | pending |
 | 4 | — | — | — | pending |
 | 5 | — | — | — | pending |
