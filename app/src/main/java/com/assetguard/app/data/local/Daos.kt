@@ -10,8 +10,11 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AssetDao {
-    @Query("SELECT * FROM assets ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM assets ORDER BY createdAt DESC, id DESC")
     fun observeAll(): Flow<List<Asset>>
+
+    @Query("SELECT * FROM assets WHERE id = :id")
+    fun observeById(id: Long): Flow<Asset?>
 
     @Query("SELECT * FROM assets WHERE id = :id")
     suspend fun findById(id: Long): Asset?
@@ -31,23 +34,27 @@ interface CategoryDao {
     @Query("SELECT * FROM categories ORDER BY isSystem DESC, name ASC")
     fun observeAll(): Flow<List<Category>>
 
+    @Query("SELECT * FROM categories WHERE id = :categoryId")
+    suspend fun findById(categoryId: Long): Category?
+
     @Query("SELECT * FROM categories WHERE name = :name COLLATE NOCASE LIMIT 1")
     suspend fun findByName(name: String): Category?
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(category: Category): Long
 
+    @Query("UPDATE categories SET name = :name WHERE id = :categoryId AND isSystem = 0")
+    suspend fun renameCustom(categoryId: Long, name: String): Int
+
     @Transaction
     suspend fun deleteCategorySafely(categoryId: Long) {
-        if (categoryId == DefaultData.UNCATEGORIZED_CATEGORY_ID) return
+        val category = findById(categoryId) ?: return
+        if (categoryId == DefaultData.UNCATEGORIZED_CATEGORY_ID || category.isSystem) return
         reassignAssetsToUncategorized(
             categoryId,
             DefaultData.UNCATEGORIZED_CATEGORY_ID
         )
-        deleteCategory(
-            categoryId,
-            DefaultData.UNCATEGORIZED_CATEGORY_ID
-        )
+        deleteCategory(categoryId, DefaultData.UNCATEGORIZED_CATEGORY_ID)
     }
 
     @Query(
@@ -58,7 +65,7 @@ interface CategoryDao {
         uncategorizedId: Long
     )
 
-    @Query("DELETE FROM categories WHERE id = :categoryId AND id != :uncategorizedId")
+    @Query("DELETE FROM categories WHERE id = :categoryId AND id != :uncategorizedId AND isSystem = 0")
     suspend fun deleteCategory(
         categoryId: Long,
         uncategorizedId: Long
@@ -70,6 +77,9 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE assetId = :assetId ORDER BY createdAt DESC")
     fun observeForAsset(assetId: Long): Flow<List<Document>>
 
+    @Query("SELECT * FROM documents WHERE assetId = :assetId")
+    suspend fun findForAsset(assetId: Long): List<Document>
+
     @Insert
     suspend fun insert(document: Document): Long
 }
@@ -78,6 +88,9 @@ interface DocumentDao {
 interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE assetId = :assetId ORDER BY dueAt ASC")
     fun observeForAsset(assetId: Long): Flow<List<Reminder>>
+
+    @Query("SELECT * FROM reminders WHERE assetId = :assetId")
+    suspend fun findForAsset(assetId: Long): List<Reminder>
 
     @Insert
     suspend fun insert(reminder: Reminder): Long
@@ -90,6 +103,9 @@ interface ReminderDao {
 interface EventDao {
     @Query("SELECT * FROM events WHERE assetId = :assetId ORDER BY createdAt DESC")
     fun observeForAsset(assetId: Long): Flow<List<Event>>
+
+    @Query("SELECT * FROM events WHERE assetId = :assetId")
+    suspend fun findForAsset(assetId: Long): List<Event>
 
     @Insert
     suspend fun insert(event: Event): Long

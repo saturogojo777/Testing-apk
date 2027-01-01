@@ -1,11 +1,20 @@
 package com.assetguard.app.data.local
 
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
+
+data class AssetSnapshot(
+    val asset: Asset,
+    val documents: List<Document>,
+    val reminders: List<Reminder>,
+    val events: List<Event>
+)
 
 interface AssetGuardRepository {
     val assets: Flow<List<Asset>>
     val categories: Flow<List<Category>>
 
+    fun assetForId(assetId: Long): Flow<Asset?>
     fun documentsForAsset(assetId: Long): Flow<List<Document>>
     fun remindersForAsset(assetId: Long): Flow<List<Reminder>>
     fun eventsForAsset(assetId: Long): Flow<List<Event>>
@@ -13,7 +22,10 @@ interface AssetGuardRepository {
     suspend fun insertAsset(asset: Asset): Long
     suspend fun updateAsset(asset: Asset)
     suspend fun deleteAsset(assetId: Long)
+    suspend fun deleteAssetWithSnapshot(assetId: Long): AssetSnapshot?
+    suspend fun restoreAssetSnapshot(snapshot: AssetSnapshot)
     suspend fun insertCategory(category: Category): Long
+    suspend fun renameCategory(category: Category)
     suspend fun deleteCategorySafely(categoryId: Long)
     suspend fun insertDocument(document: Document): Long
     suspend fun insertReminder(reminder: Reminder): Long
@@ -33,6 +45,8 @@ class LocalAssetGuardRepository(
     override val assets: Flow<List<Asset>> get() = assetDao.observeAll()
     override val categories: Flow<List<Category>> get() = categoryDao.observeAll()
 
+    override fun assetForId(assetId: Long): Flow<Asset?> = assetDao.observeById(assetId)
+
     override fun documentsForAsset(assetId: Long): Flow<List<Document>> =
         documentDao.observeForAsset(assetId)
 
@@ -42,12 +56,68 @@ class LocalAssetGuardRepository(
     override fun eventsForAsset(assetId: Long): Flow<List<Event>> =
         eventDao.observeForAsset(assetId)
 
-    override suspend fun insertAsset(asset: Asset): Long = assetDao.insert(asset)
-    override suspend fun updateAsset(asset: Asset) = assetDao.update(asset)
+    override suspend fun insertAsset(asset: Asset): Long = database.withTransaction {
+        val id = assetDao.insert(asset)
+        eventDao.insert(
+            Event(
+                assetId = id,
+                type = "CREATE",
+                message = "Asset created",
+                createdAt = System.currentTimeMillis()
+            )
+        )
+        id
+    }
+
+    override suspend fun updateAsset(asset: Asset) {
+        database.withTransaction {
+            assetDao.update(asset)
+            eventDao.insert(
+                Event(
+                    assetId = asset.id,
+                    type = "EDIT",
+                    message = "Asset details updated",
+                    createdAt = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
     override suspend fun deleteAsset(assetId: Long) = assetDao.deleteById(assetId)
-    override suspend fun insertCategory(category: Category): Long = categoryDao.insert(category)
+
+    override suspend fun deleteAssetWithSnapshot(assetId: Long): AssetSnapshot? {
+        return database.withTransaction {
+            val asset = assetDao.findById(assetId) ?: return@withTransaction null
+            val snapshot = AssetSnapshot(
+                asset = asset,
+                documents = documentDao.findForAsset(assetId),
+                reminders = reminderDao.findForAsset(assetId),
+                events = eventDao.findForAsset(assetId)
+            )
+            assetDao.deleteById(assetId)
+            snapshot
+        }
+    }
+
+    override suspend fun restoreAssetSnapshot(snapshot: AssetSnapshot) {
+        database.withTransaction {
+            assetDao.insert(snapshot.asset)
+            snapshot.documents.forEach { documentDao.insert(it) }
+            snapshot.reminders.forEach { reminderDao.insert(it) }
+            snapshot.events.forEach { eventDao.insert(it) }
+        }
+    }
+
+    override suspend fun insertCategory(category: Category): Long =
+        categoryDao.insert(category)
+
+    override suspend fun renameCategory(category: Category) {
+        categoryDao.renameCustom(category.id, category.name.trim())
+    }
+
     override suspend fun deleteCategorySafely(categoryId: Long) =
         categoryDao.deleteCategorySafely(categoryId)
+
     override suspend fun insertDocument(document: Document): Long = documentDao.insert(document)
     override suspend fun insertReminder(reminder: Reminder): Long = reminderDao.insert(reminder)
     override suspend fun updateReminder(reminder: Reminder) = reminderDao.update(reminder)
