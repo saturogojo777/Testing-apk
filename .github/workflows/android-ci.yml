@@ -29,7 +29,17 @@ jobs:
         run: chmod +x gradlew
 
       - name: lintDebug
-        run: ./gradlew lintDebug --stacktrace
+        run: |
+          set +e
+          ./gradlew lintDebug --stacktrace > /tmp/lintDebug.log 2>&1
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            grep -E '(^e:|error:|FAILURE:|What went wrong|Caused by:|Execution failed|Exception)' /tmp/lintDebug.log | tail -40 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit "$status"
+          fi
+          cat /tmp/lintDebug.log
 
       - name: testDebugUnitTest
         run: ./gradlew testDebugUnitTest --stacktrace

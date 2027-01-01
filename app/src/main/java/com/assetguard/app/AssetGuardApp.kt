@@ -117,7 +117,7 @@ fun AssetGuardApp(onFinish: () -> Unit) {
                     assets = assets,
                     onDashboard = { navigateTab(Routes.DASHBOARD) },
                     onAssets = { openComingSoon(2, "assets") },
-                    onAdd = { openComingSoon(2, "add") },
+                    onAddOption = { phase, key -> openComingSoon(phase, key) },
                     onReminders = { openComingSoon(4, "reminders") },
                     onSettings = { navigateTab(Routes.SETTINGS) }
                 )
@@ -126,7 +126,7 @@ fun AssetGuardApp(onFinish: () -> Unit) {
                 SettingsScreen(
                     onDashboard = { navigateTab(Routes.DASHBOARD) },
                     onAssets = { openComingSoon(2, "assets") },
-                    onAdd = { openComingSoon(2, "add") },
+                    onAddOption = { phase, key -> openComingSoon(phase, key) },
                     onReminders = { openComingSoon(4, "reminders") },
                     onSettings = { navigateTab(Routes.SETTINGS) },
                     onAppearance = { navController.navigate(Routes.APPEARANCE) },
@@ -165,6 +165,8 @@ fun AssetGuardApp(onFinish: () -> Unit) {
 private fun featureName(key: String): String = when (key) {
     "assets" -> "Assets"
     "add" -> "Add asset"
+    "scan_receipt" -> "Scan receipt"
+    "barcode" -> "Scan barcode & QR"
     "reminders" -> "Reminders"
     "categories" -> "Categories"
     "currency" -> "Currency & units"

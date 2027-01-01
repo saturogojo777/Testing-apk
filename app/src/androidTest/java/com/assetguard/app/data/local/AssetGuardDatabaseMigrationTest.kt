@@ -27,7 +27,7 @@ class AssetGuardDatabaseMigrationTest {
         helper.createDatabase(testDatabase, 1).apply {
             execSQL(
                 "INSERT INTO categories (id, name, isSystem, createdAt) VALUES (?, ?, ?, ?)",
-                arrayOf(1L, "Uncategorized", 1, 0L)
+                arrayOf<Any>(1L, "Uncategorized", 1L, 0L)
             )
             close()
         }

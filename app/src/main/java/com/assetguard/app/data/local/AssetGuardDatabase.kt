@@ -32,7 +32,7 @@ abstract class AssetGuardDatabase : RoomDatabase() {
                     object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             DefaultData.defaultCategories.forEach { category ->
-                                val system = if (category.isSystem) 1 else 0
+                                val system = if (category.isSystem) 1L else 0L
                                 db.execSQL(
                                     "INSERT OR IGNORE INTO categories " +
                                         "(id, name, isSystem, createdAt) VALUES (?, ?, ?, ?)",

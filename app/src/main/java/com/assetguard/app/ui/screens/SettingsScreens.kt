@@ -31,7 +31,7 @@ import com.assetguard.app.ui.theme.ThemeMode
 fun SettingsScreen(
     onDashboard: () -> Unit,
     onAssets: () -> Unit,
-    onAdd: () -> Unit,
+    onAddOption: (phase: Int, key: String) -> Unit,
     onReminders: () -> Unit,
     onSettings: () -> Unit,
     onAppearance: () -> Unit,
@@ -42,7 +42,7 @@ fun SettingsScreen(
         selectedRoute = Routes.SETTINGS,
         onDashboard = onDashboard,
         onAssets = onAssets,
-        onAdd = onAdd,
+        onAddOption = onAddOption,
         onReminders = onReminders,
         onSettings = onSettings
     ) {

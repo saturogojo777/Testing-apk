@@ -30,7 +30,7 @@ fun DashboardScreen(
     assets: List<Asset>?,
     onDashboard: () -> Unit,
     onAssets: () -> Unit,
-    onAdd: () -> Unit,
+    onAddOption: (phase: Int, key: String) -> Unit,
     onReminders: () -> Unit,
     onSettings: () -> Unit
 ) {
@@ -39,7 +39,7 @@ fun DashboardScreen(
         selectedRoute = Routes.DASHBOARD,
         onDashboard = onDashboard,
         onAssets = onAssets,
-        onAdd = onAdd,
+        onAddOption = onAddOption,
         onReminders = onReminders,
         onSettings = onSettings
     ) {
@@ -96,7 +96,7 @@ fun DashboardScreen(
                         title = "No assets yet",
                         body = "Your Room database is ready and no assets are stored. Asset creation is Coming in Phase 2.",
                         actionLabel = "Add asset — Phase 2",
-                        onAction = onAdd
+                        onAction = { onAddOption(2, "add") }
                     )
                 }
                 else -> {

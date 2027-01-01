@@ -7,22 +7,34 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -33,11 +45,12 @@ fun BottomNavigationShell(
     selectedRoute: String,
     onDashboard: () -> Unit,
     onAssets: () -> Unit,
-    onAdd: () -> Unit,
+    onAddOption: (phase: Int, key: String) -> Unit,
     onReminders: () -> Unit,
     onSettings: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    var addSheetVisible by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f)) {
             content()
@@ -79,7 +92,7 @@ fun BottomNavigationShell(
                 )
             }
             FloatingActionButton(
-                onClick = onAdd,
+                onClick = { addSheetVisible = true },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .offset(y = (-24).dp)
@@ -94,5 +107,75 @@ fun BottomNavigationShell(
                 )
             }
         }
+    }
+    if (addSheetVisible) {
+        ModalBottomSheet(onDismissRequest = { addSheetVisible = false }) {
+            AddOptionsSheet(
+                onDismiss = { addSheetVisible = false },
+                onOptionSelected = { phase, key ->
+                    addSheetVisible = false
+                    onAddOption(phase, key)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun AddOptionsSheet(
+    onDismiss: () -> Unit,
+    onOptionSelected: (phase: Int, key: String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp)
+    ) {
+        Text(
+            text = "Add",
+            style = MaterialTheme.typography.headlineSmall
+        )
+        Spacer(Modifier.height(16.dp))
+        AddOptionButton(
+            label = "Add manually — Coming in Phase 2",
+            onClick = { onOptionSelected(2, "add") }
+        )
+        AddOptionButton(
+            label = "Scan receipt — Coming in Phase 3",
+            onClick = { onOptionSelected(3, "scan_receipt") }
+        )
+        AddOptionButton(
+            label = "Scan barcode/QR — Coming in Phase 3",
+            onClick = { onOptionSelected(3, "barcode") }
+        )
+        AddOptionButton(
+            label = "Restore backup — Coming in Phase 4",
+            onClick = { onOptionSelected(4, "backup") }
+        )
+        TextButton(
+            onClick = onDismiss,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+        ) {
+            Text("Cancel")
+        }
+    }
+}
+
+@Composable
+private fun AddOptionButton(
+    label: String,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(vertical = 4.dp)
+    ) {
+        Text(label)
     }
 }
