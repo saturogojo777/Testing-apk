@@ -1,6 +1,6 @@
 # AssetGuard — QA Checklist
 
-> **Status:** Phase 1 merged and device QA passed · Phase 2 code written / CI compiled · Phase 2 device QA pending · **Version:** 1.0-phase2-draft
+> **Status:** Phase 1 merged and device QA passed · Phase 2 merged, device QA pending · Phase 3 code written / CI compiled, device QA pending · **Version:** 1.0-phase3-draft
 > Used per phase and at final release. A feature is not "done" until every applicable row passes.
 >
 > **Prototype verification (2027-01-01):** `prototype/test/smoke.test.js` passed **66/66** jsdom journey checks. This covers prototype navigation and simulated data flows only; it does not verify CameraX, ML Kit OCR, Room, WorkManager, native exports, biometrics, or device accessibility. Prototype issues found and fixed include stale overlay timers, dead placeholder actions, missing undo, incomplete delete confirmation, and OCR-to-form state loss.
@@ -16,7 +16,11 @@
 | **Phase 1 instrumentation migration test** | Scaffold written; compiled in CI; device not run | v1 creation/validation scaffold is present; Android-test Kotlin compilation passed in CI. Device/emulator execution remains pending. |
 | **Phase 2 Code Written** | ✅ Complete through code commit `fc006c6` | Asset CRUD/Passport/timeline, category safe deletion, search/filter/sort, currency/date preferences, Dashboard statistics, and JVM tests are implemented. |
 | **Phase 2 CI Compiled** | ✅ Passed in run `53112673064` | `lintDebug`, `testDebugUnitTest` (19 JVM tests), Android-test Kotlin compilation, and `assembleDebug` passed for `fc006c6`; PR #2 checks track later documentation-only updates. |
-| **Phase 2 Device Tested** | ⏳ Pending | The user will audit the code and test Phase 2 on a real phone. No Phase 2 install, navigation, persistence, or device result is claimed. |
+| **Phase 2 Device Tested** | ⏳ Pending | Phase 2 was merged as `f6495704`; the user will audit the code and test it on a real phone. No Phase 2 install, navigation, persistence, or device result is claimed. |
+| **Phase 3 Code Written** | ✅ Complete through code commit `baf96c5` | CameraX capture/import, editable offline OCR review, barcode scanning, document attachments/viewer, Asset Passport integration, and JVM tests are implemented. |
+| **Phase 3 CI Compiled** | ✅ Passed in runs `53126567545` and `53126573062` | `lintDebug`, `testDebugUnitTest` (31 JVM tests), Android-test Kotlin compilation, `assembleDebug`, and APK artifact upload passed for the Phase 3 code. |
+| **Phase 3 Device Tested** | ⏳ Pending | The user will audit the code and test OCR, Barcode, and Camera on a real phone. No Phase 3 install or device result is claimed. |
+| **Phase 3 JVM unit tests** | 31 written; CI task passed | Parser, dashboard statistics, and image-sizing tests passed in CI; no local JVM run is claimed. |
 
 ---
 
@@ -129,7 +133,7 @@
 | 0 — prototype | 66 jsdom journey checks | 66 | 0 | Simulated web flows only; native tests pending |
 | 1 | 8 JVM unit tests passed in CI; Android-test compilation passed; user real-device QA passed | 8 CI JVM tests | 0 CI JVM failures | Runs `53108645736`/`53108648821`; user verified all six fixes |
 | 2 | 19 JVM unit tests passed in CI; Android-test compilation passed; device run pending | 19 CI JVM tests | 0 CI JVM failures | Run `53112673064`; Phase 2 real-device audit pending |
-| 3 | — | — | — | pending |
+| 3 | 31 JVM unit tests passed in CI; Android-test compilation passed; device run pending | 31 CI JVM tests | 0 CI JVM failures | Runs `53126567545`/`53126573062`; Phase 3 real-device audit pending |
 | 4 | — | — | — | pending |
 | 5 | — | — | — | pending |
 | 6 | — | — | — | pending |

@@ -85,7 +85,7 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(AssetGuardSpacing.space24))
             Text(
-                text = "Version 1.0-phase2 · local-only foundation",
+                text = "Version 1.0-phase3 · local-only foundation",
                 color = tokens.textSecondary,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(AssetGuardSpacing.space16)

@@ -77,11 +77,20 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE assetId = :assetId ORDER BY createdAt DESC")
     fun observeForAsset(assetId: Long): Flow<List<Document>>
 
+    @Query("SELECT * FROM documents WHERE id = :id")
+    fun observeById(id: Long): Flow<Document?>
+
+    @Query("SELECT * FROM documents WHERE id = :id")
+    suspend fun findById(id: Long): Document?
+
     @Query("SELECT * FROM documents WHERE assetId = :assetId")
     suspend fun findForAsset(assetId: Long): List<Document>
 
     @Insert
     suspend fun insert(document: Document): Long
+
+    @Query("DELETE FROM documents WHERE id = :id")
+    suspend fun deleteById(id: Long): Int
 }
 
 @Dao

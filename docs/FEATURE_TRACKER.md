@@ -1,7 +1,7 @@
 # AssetGuard — Feature & Development Tracker
 
-> **Status:** Phase 1 merged and device QA passed; Phase 2 code written / CI compiled — Phase 2 device QA pending
-> **Current phase:** 2 — Assets Core, Categories, Search/Filters & local preferences
+> **Status:** Phase 1 merged and device QA passed; Phase 2 merged — device QA pending; Phase 3 code written / CI compiled — Phase 3 device QA pending
+> **Current phase:** 3 — Capture, OCR, Barcode/QR & documents
 > **Last updated:** 2027-01-01
 
 **States:** Planned → Designed → Approved → In Development → Implemented → Tested → Blocked; **Deferred** means post-MVP/not currently authorized.
@@ -37,14 +37,17 @@
 - **Code Written:** ✅ Phase 2 asset CRUD, Passport/timeline, category management, search/filter/sort, currency/date preferences, Dashboard statistics, and JVM tests are implemented through code commit `fc006c6`.
 - **CI Compiled:** ✅ run `53112673064` passed `lintDebug`, `testDebugUnitTest` (19 JVM tests), Android-test Kotlin compilation, and `assembleDebug` for `fc006c6`; PR #2 checks track subsequent documentation-only updates.
 - **Device Tested:** ⏳ pending the user's real-phone Phase 2 audit; no Phase 2 device result is claimed.
-- **Depends on:** merged Phase 1. **Status:** Code Written / CI Compiled — stop after PR #2 CI and user review.
+- **Depends on:** merged Phase 1. **Status:** Merged as `f6495704`; device audit remains pending.
 
 ### Phase 3 — Capture, OCR, Barcode/QR & documents *(MVP: 5 screens)*
 - `S-AST-04` camera (CameraX; contextual permission), `S-AST-05` editable OCR review (bundled ML Kit Latin model; includes Warranty End Date), receipt import.
 - `S-AST-12` Barcode & QR Scanner using bundled `com.google.mlkit:barcode-scanning:17.3.0`; offline EAN-13/8, UPC-A/E, QR, Code 128/39; flashlight and duplicate debounce; only `serialNumber`/`sku`/`model` are populated, with no online lookup or auto-warranty claim.
 - `S-AST-07` documents, `S-AST-08` viewer, `D-09` source sheet.
 - Receipt/asset images are downsampled to a 1600 px long edge at ~80% JPEG quality with ~256 px thumbnails before app-private saving.
-- **Depends on:** Phase 2. **Status:** Planned
+- **Code Written:** ✅ Phase 3 capture/import, editable OCR review, offline barcode scanning, document attachments/viewer, and JVM tests are implemented through code commit `baf96c5`.
+- **CI Compiled:** ✅ push run `53126567545` and PR run `53126573062` passed `lintDebug`, `testDebugUnitTest` (31 JVM tests), Android-test Kotlin compilation, `assembleDebug`, and APK artifact upload.
+- **Device Tested:** ⏳ pending the user's real-phone Phase 3 audit; no Phase 3 device result is claimed.
+- **Depends on:** merged Phase 2. **Status:** Code Written / CI Compiled — stop after PR #3 CI and the user real-phone audit.
 
 ### Phase 4 — Warranty, basic export, reminders & local backup *(MVP: 8 screens)*
 - `S-AST-09` basic warranty tracking; `S-AST-10` basic PDF receipt/passport export + JSON/CSV + share.
@@ -77,11 +80,11 @@
 | F01 | App shell & navigation | `S-HOME-01`, bottom nav | Code Written | 1 (shell; full dashboard Phase 2) | G1 | 5-item nav + centre Add; later destinations labelled by phase |
 | F02 | Theme system (light/dark) | all | Code Written | 1 | G1 | fixed brand palette; container tokens included |
 | F03 | Room data layer | — | Code Written | 1 | G1 | Asset/Document/Reminder/Event/Category + v1 verification/v1→v2 scaffold |
-| F04 | Asset CRUD | `S-AST-01/02/03/06`, `D-02` | Planned | 2 | F01,F03 | validation + draft retention |
-| F05 | Search / sort / filter | `S-SRCH-01/02`, `D-06/07` | Planned | 2 | F04 | full-text-ish matching |
-| F06 | Receipt camera capture | `S-AST-04` | Planned | 3 | F04 | CameraX; contextual permission handling |
-| F07 | OCR extraction + review | `S-AST-05` | Planned | 3 | F06 | bundled ML Kit Latin; every field editable incl. Warranty End Date |
-| F08 | Document manager | `S-AST-07/08`, `D-09` | Planned | 3 | F04 | camera/gallery/file; compressed images + thumbnails |
+| F04 | Asset CRUD | `S-AST-01/02/03/06`, `D-02` | Code Written | 2 | F01,F03 | validation + draft retention; device audit pending |
+| F05 | Search / sort / filter | `S-SRCH-01/02`, `D-06/07` | Code Written | 2 | F04 | full-text-ish matching; device audit pending |
+| F06 | Receipt camera capture | `S-AST-04` | Code Written | 3 | F04 | CameraX; contextual permission handling; device audit pending |
+| F07 | OCR extraction + review | `S-AST-05` | Code Written | 3 | F06 | bundled ML Kit Latin; every field editable incl. Warranty End Date; device audit pending |
+| F08 | Document manager | `S-AST-07/08`, `D-09` | Code Written | 3 | F04 | camera/gallery/file; compressed images + thumbnails; device audit pending |
 | F09 | Warranty tracking | `S-AST-09` | Planned | 4 | F04 | basic coverage/days-remaining math; service records post-MVP |
 | F10 | Reminders + notifications | `S-RMD-01/02/03` | Planned | 4 | F09 | non-exact daily WorkManager check; no exact alarms |
 | F11 | Basic receipt/passport export | `S-AST-10`, `D-05` | Planned | 4 | F04,F08,F09 | basic PDF + JSON/CSV + share; Full Claim Packets post-MVP |
@@ -90,11 +93,11 @@
 | F14 | Settings hub | `S-SET-01/02/03/05/06/07` | Code Written (Phase 1 rows) | 1,2,4 | F01 | Appearance works; later rows lead to explicit phase notices |
 | F15 | Onboarding | `S-ONB-01/02` | Code Written | 1 | G1 | two lightweight skippable intro slides; no permissions |
 | F16 | Accessibility & perf pass | all | Planned | 6 | relevant released phase | AA contrast, TalkBack, low-end OOM safety |
-| F17 | Custom Categories CRUD | `S-AST-11` | Planned | 2 | F03,F04 | create/rename; safe delete reassigns assets to Uncategorized |
+| F17 | Custom Categories CRUD | `S-AST-11` | Code Written | 2 | F03,F04 | create/rename; safe delete reassigns assets to Uncategorized; device audit pending |
 | F18 | Home widgets | — | Deferred | Future | F04 | recommended |
 | F19 | Cloud sync (Supabase) | — | Deferred | Future | separate approval | **not approved; no MVP stub** |
 | F20 | AI categorisation | — | Deferred | Future | separate approval | **not approved** |
-| F21 | Barcode & QR Scanner | `S-AST-12` | Planned | 3 | F04,F06 | bundled ML Kit 17.3.0; offline; only serialNumber/sku/model; no lookup/auto-warranty |
+| F21 | Barcode & QR Scanner | `S-AST-12` | Code Written | 3 | F04,F06 | bundled ML Kit 17.3.0; offline; only serialNumber/sku/model; no lookup/auto-warranty; device audit pending |
 | F22 | Maintenance & Service Records / Full Claim Packets | capabilities within `S-AST-09`/`S-AST-10` and `D-11` | Deferred | Post-MVP | separate approval | no additional screen IDs; basic warranty/export/Notes-Timeline remain MVP |
 
 ### Screen scope counts (35-screen audit inventory)
@@ -151,7 +154,8 @@ post-MVP capabilities, not dependencies of the MVP critical path.
 |---|---|---|---|
 | 2027-01-01 | G1 | ✅ Approved — docs-only MVP sync; Phase 1 native implementation authorized only | User |
 | 2027-01-01 | Phase 1 | ✅ Merged as `55f1346`; user real-device QA passed | User |
-| 2027-01-01 | Phase 2 | Code written and CI compiled at `fc006c6`; real-device audit pending | Arena / User review pending |
+| 2027-01-01 | Phase 2 | ✅ Merged as `f6495704`; code written and CI compiled at `fc006c6`; real-device audit pending | Arena / User review pending |
+| 2027-01-01 | Phase 3 | Code written at `baf96c5`; CI compiled in runs `53126567545`/`53126573062`; real-device audit pending | Arena / User review pending |
 
 ---
 
@@ -165,7 +169,7 @@ post-MVP capabilities, not dependencies of the MVP critical path.
 | B04 | Reference images have known defects; nine image references remain pending | Low | Ignore logged defects; `S-AST-11`/`S-AST-12` are text-spec only; no placeholders or fabricated PNGs |
 | B05 | WorkManager/OS battery delay can move reminder delivery | Medium | Test the documented non-exact daily window; never assert an exact alarm |
 | B06 | Barcode false lookup or duplicate scans | Medium | Offline-only decode; only serialNumber/sku/model; duplicate debounce; no online product DB or auto-warranty claim |
-| B07 | Phase 2 real-device evidence is still pending | High for release claims | Phase 1 user QA passed; require explicit Phase 2 device review before Phase 3 |
+| B07 | Phase 2 and Phase 3 real-device evidence is still pending | High for release claims | Phase 1 user QA passed; require explicit user device review for Phases 2 and 3 before release claims |
 
 ---
 

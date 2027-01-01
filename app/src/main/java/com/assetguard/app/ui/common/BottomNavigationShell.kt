@@ -166,11 +166,11 @@ private fun AddOptionsSheet(
             onClick = { onOptionSelected(2, "add") }
         )
         AddOptionButton(
-            label = "Scan receipt — Coming in Phase 3",
+            label = "Scan receipt",
             onClick = { onOptionSelected(3, "scan_receipt") }
         )
         AddOptionButton(
-            label = "Scan barcode/QR — Coming in Phase 3",
+            label = "Scan barcode/QR",
             onClick = { onOptionSelected(3, "barcode") }
         )
         AddOptionButton(

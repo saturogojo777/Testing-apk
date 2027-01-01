@@ -126,7 +126,10 @@ fun AssetListItem(
                     StatusPill(status = evaluation.status)
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = FormatUtils.formatMoney(asset.purchasePrice, displayCurrency),
+                        text = FormatUtils.formatMoney(
+                            asset.purchasePrice,
+                            DisplayCurrency.fromCode(asset.currency) ?: displayCurrency
+                        ),
                         color = tokens.textPrimary,
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,

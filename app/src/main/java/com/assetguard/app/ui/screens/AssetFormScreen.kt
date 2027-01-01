@@ -1,7 +1,9 @@
 package com.assetguard.app.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -29,8 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.assetguard.app.data.local.Asset
+import com.assetguard.app.data.local.BarcodeDraft
 import com.assetguard.app.data.local.Category
 import com.assetguard.app.data.local.DefaultData
+import com.assetguard.app.data.local.ReceiptDraft
+import com.assetguard.app.ui.common.DateInputField
 import com.assetguard.app.ui.common.ScreenHeader
 import com.assetguard.app.util.AssetFormValues
 import com.assetguard.app.util.AssetFormValidator
@@ -47,7 +53,13 @@ fun AssetFormScreen(
     displayCurrency: DisplayCurrency,
     dateFormat: DateFormat,
     onCancel: () -> Unit,
-    onSave: (Asset) -> Unit
+    onSave: (Asset) -> Unit,
+    onScanReceipt: () -> Unit = {},
+    onScanBarcode: () -> Unit = {},
+    receiptDraft: ReceiptDraft? = null,
+    barcodeDraft: BarcodeDraft? = null,
+    onReceiptDraftConsumed: () -> Unit = {},
+    onBarcodeDraftConsumed: () -> Unit = {}
 ) {
     if (editMode && asset == null) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -66,6 +78,7 @@ fun AssetFormScreen(
     var name by rememberSaveable(formKey) { mutableStateOf(asset?.name.orEmpty()) }
     var brand by rememberSaveable(formKey) { mutableStateOf(asset?.brand.orEmpty()) }
     var model by rememberSaveable(formKey) { mutableStateOf(asset?.model.orEmpty()) }
+    var sku by rememberSaveable(formKey) { mutableStateOf(asset?.sku.orEmpty()) }
     var serialNumber by rememberSaveable(formKey) {
         mutableStateOf(asset?.serialNumber.orEmpty())
     }
@@ -80,6 +93,7 @@ fun AssetFormScreen(
     var currencyCode by rememberSaveable(formKey) {
         mutableStateOf(asset?.currency ?: displayCurrency.code)
     }
+    var currencyTouched by rememberSaveable(formKey) { mutableStateOf(false) }
     var purchaseDate by rememberSaveable(formKey) {
         mutableStateOf(dateText(asset?.purchaseDate, dateFormat))
     }
@@ -105,6 +119,34 @@ fun AssetFormScreen(
         mutableStateOf(asset?.warrantyEnd != null)
     }
     var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var scanNotice by remember { mutableStateOf("") }
+    var showDateWarning by remember { mutableStateOf(false) }
+    var dateWarningConfirmed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(receiptDraft) {
+        val draft = receiptDraft ?: return@LaunchedEffect
+        if (name.isBlank()) name = draft.merchant
+        if (retailer.isBlank()) retailer = draft.merchant
+        if (purchasePrice.isBlank()) purchasePrice = draft.totalAmount
+        if (purchaseDate.isBlank()) purchaseDate = draft.purchaseDate
+        if (!currencyTouched && asset == null) {
+            DisplayCurrency.fromCode(draft.currency)?.let { currencyCode = it.code }
+        }
+        if (warrantyEnd.isBlank() && draft.warrantyEnd.isNotBlank()) {
+            warrantyEnd = draft.warrantyEnd
+            warrantyEndManuallyEdited = true
+        }
+        scanNotice = "Scanned values filled only empty fields. Review them before saving."
+        onReceiptDraftConsumed()
+    }
+
+    LaunchedEffect(barcodeDraft) {
+        val draft = barcodeDraft ?: return@LaunchedEffect
+        if (serialNumber.isBlank()) serialNumber = draft.value
+        if (draft.format == "QR_CODE" && sku.isBlank()) sku = draft.value
+        scanNotice = "Scanned value was not used to overwrite an existing field."
+        onBarcodeDraftConsumed()
+    }
 
     fun calculatedEndText(): String {
         val start = FormatUtils.parseDate(warrantyStart, dateFormat)
@@ -122,6 +164,62 @@ fun AssetFormScreen(
     val selectedCategoryName = categories.firstOrNull { it.id == categoryId }?.name
         ?: "Uncategorized"
     val selectedCurrency = DisplayCurrency.fromCode(currencyCode) ?: displayCurrency
+    val purchase = FormatUtils.parseDate(purchaseDate, dateFormat)
+    val warranty = FormatUtils.parseDate(warrantyStart, dateFormat)
+    val dateWarning = purchase != null && warranty != null && warranty.isBefore(purchase)
+
+    fun saveAsset() {
+        val values = AssetFormValues(
+            name = name,
+            brand = brand,
+            model = model,
+            serialNumber = serialNumber,
+            retailer = retailer,
+            notes = notes,
+            categoryId = categoryId,
+            purchasePrice = purchasePrice,
+            purchaseDate = purchaseDate,
+            warrantyStart = warrantyStart,
+            warrantyDurationMonths = warrantyDurationMonths,
+            warrantyEnd = warrantyEnd
+        )
+        val validation = AssetFormValidator.validate(values, dateFormat)
+        if (validation.isNotEmpty()) {
+            errors = validation
+            return
+        }
+        if (dateWarning && !dateWarningConfirmed) {
+            showDateWarning = true
+            return
+        }
+        val now = System.currentTimeMillis()
+        val base = asset ?: Asset()
+        onSave(
+            base.copy(
+                name = name.trim(),
+                brand = brand.trim(),
+                model = model.trim(),
+                sku = sku.trim(),
+                serialNumber = serialNumber.trim(),
+                retailer = retailer.trim(),
+                notes = notes.trim(),
+                categoryId = categoryId,
+                purchaseDate = FormatUtils.toEpoch(
+                    FormatUtils.parseDate(purchaseDate, dateFormat)
+                ),
+                purchasePrice = purchasePrice.trim().toDoubleOrNull(),
+                currency = currencyCode,
+                warrantyStart = FormatUtils.toEpoch(
+                    FormatUtils.parseDate(warrantyStart, dateFormat)
+                ),
+                warrantyEnd = FormatUtils.toEpoch(
+                    FormatUtils.parseDate(warrantyEnd, dateFormat)
+                ),
+                createdAt = if (base.id == 0L) now else base.createdAt,
+                updatedAt = now
+            )
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenHeader(
@@ -134,6 +232,27 @@ fun AssetFormScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp)
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(onClick = onScanReceipt, modifier = Modifier.weight(1f)) {
+                    Text("Scan receipt")
+                }
+                Button(onClick = onScanBarcode, modifier = Modifier.weight(1f)) {
+                    Text("Scan code")
+                }
+            }
+            if (scanNotice.isNotBlank()) {
+                Text(
+                    text = scanNotice,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
             FormTextField(
                 value = name,
                 onValueChange = { name = it; errors = errors - "name" },
@@ -149,6 +268,11 @@ fun AssetFormScreen(
                 value = model,
                 onValueChange = { model = it },
                 label = "Model"
+            )
+            FormTextField(
+                value = sku,
+                onValueChange = { sku = it },
+                label = "SKU"
             )
             FormTextField(
                 value = serialNumber,
@@ -192,22 +316,29 @@ fun AssetFormScreen(
                 selectedLabel = selectedCurrency.code,
                 options = DisplayCurrency.entries,
                 optionLabel = { it.code },
-                onOptionSelected = { currencyCode = it.code }
+                onOptionSelected = {
+                    currencyCode = it.code
+                    currencyTouched = true
+                }
             )
-            FormTextField(
+            DateInputField(
                 value = purchaseDate,
                 onValueChange = { purchaseDate = it; errors = errors - "purchaseDate" },
                 label = "Purchase date (${dateFormat.label})",
-                error = errors["purchaseDate"]
+                dateFormat = dateFormat,
+                error = errors["purchaseDate"],
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
-            FormTextField(
+            DateInputField(
                 value = warrantyStart,
                 onValueChange = {
                     warrantyStart = it
                     errors = errors - "warrantyStart"
                 },
                 label = "Warranty start (${dateFormat.label})",
-                error = errors["warrantyStart"]
+                dateFormat = dateFormat,
+                error = errors["warrantyStart"],
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
             FormTextField(
                 value = warrantyDurationMonths,
@@ -218,7 +349,7 @@ fun AssetFormScreen(
                 label = "Warranty duration (months)",
                 error = errors["warrantyDurationMonths"]
             )
-            FormTextField(
+            DateInputField(
                 value = warrantyEnd,
                 onValueChange = {
                     warrantyEnd = it
@@ -226,7 +357,9 @@ fun AssetFormScreen(
                     errors = errors - "warrantyEnd"
                 },
                 label = "Warranty end (${dateFormat.label}) — editable override",
-                error = errors["warrantyEnd"]
+                dateFormat = dateFormat,
+                error = errors["warrantyEnd"],
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
             TextButton(
                 onClick = {
@@ -237,60 +370,22 @@ fun AssetFormScreen(
             ) {
                 Text("Auto-calculate warranty end")
             }
+            if (dateWarning) {
+                Text(
+                    text = "Warranty start is before purchase date. You can save this edge case after confirmation.",
+                    color = MaterialTheme.colorScheme.tertiary,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
             Text(
-                text = "Values are displayed in ${displayCurrency.code}; no currency conversion is performed.",
+                text = "Entry currency is stored with each asset; no currency conversion is performed.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             Button(
-                onClick = {
-                    val values = AssetFormValues(
-                        name = name,
-                        brand = brand,
-                        model = model,
-                        serialNumber = serialNumber,
-                        retailer = retailer,
-                        notes = notes,
-                        categoryId = categoryId,
-                        purchasePrice = purchasePrice,
-                        purchaseDate = purchaseDate,
-                        warrantyStart = warrantyStart,
-                        warrantyDurationMonths = warrantyDurationMonths,
-                        warrantyEnd = warrantyEnd
-                    )
-                    val validation = AssetFormValidator.validate(values, dateFormat)
-                    if (validation.isNotEmpty()) {
-                        errors = validation
-                    } else {
-                        val now = System.currentTimeMillis()
-                        val base = asset ?: Asset()
-                        onSave(
-                            base.copy(
-                                name = name.trim(),
-                                brand = brand.trim(),
-                                model = model.trim(),
-                                serialNumber = serialNumber.trim(),
-                                retailer = retailer.trim(),
-                                notes = notes.trim(),
-                                categoryId = categoryId,
-                                purchaseDate = FormatUtils.toEpoch(
-                                    FormatUtils.parseDate(purchaseDate, dateFormat)
-                                ),
-                                purchasePrice = purchasePrice.trim().toDoubleOrNull(),
-                                currency = currencyCode,
-                                warrantyStart = FormatUtils.toEpoch(
-                                    FormatUtils.parseDate(warrantyStart, dateFormat)
-                                ),
-                                warrantyEnd = FormatUtils.toEpoch(
-                                    FormatUtils.parseDate(warrantyEnd, dateFormat)
-                                ),
-                                createdAt = if (base.id == 0L) now else base.createdAt,
-                                updatedAt = now
-                            )
-                        )
-                    }
-                },
+                onClick = { saveAsset() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
@@ -309,6 +404,26 @@ fun AssetFormScreen(
             }
             Spacer(Modifier.height(8.dp))
         }
+    }
+
+    if (showDateWarning) {
+        AlertDialog(
+            onDismissRequest = { showDateWarning = false },
+            title = { Text("Save this date combination?") },
+            text = { Text("Warranty start is before purchase date. Save anyway if this is intentional.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        dateWarningConfirmed = true
+                        showDateWarning = false
+                        saveAsset()
+                    }
+                ) { Text("Save anyway") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDateWarning = false }) { Text("Keep editing") }
+            }
+        )
     }
 }
 

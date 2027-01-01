@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.assetguard.app.data.local.Asset
 import com.assetguard.app.data.local.Category
+import com.assetguard.app.data.local.Document
 import com.assetguard.app.data.local.Event
 import com.assetguard.app.ui.common.ScreenHeader
 import com.assetguard.app.ui.theme.EmptyState
@@ -45,7 +46,9 @@ fun AssetPassportScreen(
     dateFormat: DateFormat,
     onBack: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: (Long) -> Unit
+    onDelete: (Long) -> Unit,
+    documents: List<Document> = emptyList(),
+    onDocuments: () -> Unit = {}
 ) {
     val tokens = LocalAssetGuardColors.current
     if (asset == null) {
@@ -66,6 +69,7 @@ fun AssetPassportScreen(
     )
     val categoryName = categories.firstOrNull { it.id == asset.categoryId }?.name
         ?: "Uncategorized"
+    val assetCurrency = DisplayCurrency.fromCode(asset.currency) ?: displayCurrency
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenHeader(title = asset.name, onBack = onBack)
@@ -98,8 +102,8 @@ fun AssetPassportScreen(
                 value = FormatUtils.formatDate(asset.purchaseDate, dateFormat)
             )
             InfoRow(
-                label = "Value (${displayCurrency.code})",
-                value = FormatUtils.formatMoney(asset.purchasePrice, displayCurrency)
+                label = "Value (${assetCurrency.code})",
+                value = FormatUtils.formatMoney(asset.purchasePrice, assetCurrency)
             )
             if (!asset.currency.isNullOrBlank()) {
                 InfoRow(label = "Entry currency", value = asset.currency.orEmpty())
@@ -135,6 +139,11 @@ fun AssetPassportScreen(
                 ) {
                     Text("Delete")
                 }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            TextButton(onClick = onDocuments) {
+                Text("Documents (${documents.size})")
             }
 
             Spacer(Modifier.height(24.dp))
