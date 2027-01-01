@@ -109,6 +109,32 @@ object ReminderEngine {
         "manual:$reminderId:$dueAtEpochMillis"
 
     /**
+     * Countdown label for a reminder row's own due date (Phase 5 clarification:
+     * rows must count down to `dueAt`, never to the linked warranty expiry).
+     */
+    fun dueCountdownLabel(dueDate: LocalDate, today: LocalDate): String {
+        val days = ChronoUnit.DAYS.between(today, dueDate)
+        return when {
+            days < 0L -> "Overdue by ${-days}d"
+            days == 0L -> "Due today"
+            else -> "Due in ${days}d"
+        }
+    }
+
+    /**
+     * Separately-labelled warranty-expiry countdown for display alongside the
+     * due-date countdown on auto warranty reminder rows.
+     */
+    fun warrantyCountdownLabel(warrantyEnd: LocalDate, today: LocalDate): String {
+        val days = ChronoUnit.DAYS.between(today, warrantyEnd)
+        return when {
+            days < 0L -> "Warranty expired ${-days}d ago"
+            days == 0L -> "Warranty expires today"
+            else -> "Warranty: ${days}d left"
+        }
+    }
+
+    /**
      * Due warranty notifications for [today]. Returns at most one reminder per
      * asset: the most specific (smallest) enabled threshold whose window
      * contains the remaining days, or the single expired notice.

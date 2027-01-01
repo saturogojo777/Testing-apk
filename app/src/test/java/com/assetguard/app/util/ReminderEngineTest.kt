@@ -235,6 +235,45 @@ class ReminderEngineTest {
     }
 
     @Test
+    fun `due countdown counts to the reminder due date`() {
+        assertEquals("Due in 31d", ReminderEngine.dueCountdownLabel(today.plusDays(31), today))
+        assertEquals("Due in 1d", ReminderEngine.dueCountdownLabel(today.plusDays(1), today))
+        assertEquals("Due today", ReminderEngine.dueCountdownLabel(today, today))
+        assertEquals("Overdue by 3d", ReminderEngine.dueCountdownLabel(today.minusDays(3), today))
+    }
+
+    @Test
+    fun `warranty countdown is labelled separately from the due countdown`() {
+        assertEquals(
+            "Warranty: 30d left",
+            ReminderEngine.warrantyCountdownLabel(today.plusDays(30), today)
+        )
+        assertEquals(
+            "Warranty expires today",
+            ReminderEngine.warrantyCountdownLabel(today, today)
+        )
+        assertEquals(
+            "Warranty expired 2d ago",
+            ReminderEngine.warrantyCountdownLabel(today.minusDays(2), today)
+        )
+    }
+
+    @Test
+    fun `30d reminder row shows due label not a 31-days-left warranty label`() {
+        // Regression (Phase 4 QA): a 30-day warranty reminder must count down
+        // to its own trigger/due date on the card, with warranty expiry shown
+        // only as the separately labelled line — never "31 days left" on the row.
+        val warrantyEnd = today.plusDays(31)
+        val triggerDate = ReminderEngine.triggerDate(warrantyEnd, 30)
+
+        assertEquals("Due in 1d", ReminderEngine.dueCountdownLabel(triggerDate, today))
+        assertEquals(
+            "Warranty: 31d left",
+            ReminderEngine.warrantyCountdownLabel(warrantyEnd, today)
+        )
+    }
+
+    @Test
     fun `segments classify done upcoming snoozed expired and overdue`() {
         val end = today.plusDays(10)
 

@@ -794,6 +794,8 @@ fun AssetGuardApp(
                                 ReminderNotifications.needsPermissionRequest(context),
                             permissionDenied = notificationDenied,
                             onEnsureSchedule = { syncReminderSchedule() },
+                            onRefreshNotificationPermission =
+                                { refreshNotificationPermissionState() },
                             onEnableNotifications = { requestNotificationPermission() },
                             onOpenSettings = { openAppSettings(context) },
                             onOpenRules = { navController.navigate(Routes.REMINDER_RULES) },
@@ -888,6 +890,8 @@ fun AssetGuardApp(
                             needsPermissionRequest =
                                 ReminderNotifications.needsPermissionRequest(context),
                             permissionDenied = notificationDenied,
+                            onRefreshNotificationPermission =
+                                { refreshNotificationPermissionState() },
                             onSettingsChanged = { applyReminderSettings(it) },
                             onEnableNotifications = { requestNotificationPermission() },
                             onOpenSettings = { openAppSettings(context) },
@@ -901,6 +905,8 @@ fun AssetGuardApp(
                             notificationsAllowed = notificationsAllowed,
                             needsPermissionRequest =
                                 ReminderNotifications.needsPermissionRequest(context),
+                            onRefreshNotificationPermission =
+                                { refreshNotificationPermissionState() },
                             onSettingsChanged = { applyReminderSettings(it) },
                             onEnableNotifications = { requestNotificationPermission() },
                             onOpenSettings = { openAppSettings(context) },

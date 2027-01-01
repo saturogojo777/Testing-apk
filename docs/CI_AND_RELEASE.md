@@ -8,17 +8,19 @@
 
 | Job | Permissions | Purpose |
 |---|---|---|
-| `android` | `contents: read` | Checkout, JDK 17, Android 36 SDK, then `lintDebug`, `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug`. Uploads the debug APK artifact and — with `if: always()` — lint (`lint-results*.html/.xml`) and unit-test (`test-results/`, `reports/tests/`) diagnostics, so failures can be inspected without temporary diagnostic commits. |
-| `release` | `contents: write` | Runs only `needs: android` with `if: success() && github.event_name == 'push'`. Downloads the `assetguard-debug-apk` artifact and publishes it to a GitHub release tagged `phase4-qa-<full-sha>` (created, or updated with `--clobber` on re-runs of the same commit). Pull-request runs never publish releases. |
+| `android` | `contents: read` | Checkout, JDK 17, Android 36 SDK, then `lintDebug`, `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug`, and (Phase 5) R8 `assembleRelease` + `bundleRelease`. Uploads the debug APK artifact, the unsigned release APK/AAB, and the release `mapping.txt` (30-day retention), and — with `if: always()` — lint (`lint-results*.html/.xml`) and unit-test (`test-results/`, `reports/tests/`) diagnostics, so failures can be inspected without temporary diagnostic commits. |
+| `release` | `contents: write` | Runs only `needs: android` with `if: success() && github.event_name == 'push'`. Downloads the debug APK, unsigned release APK/AAB, and R8 `mapping.txt` artifacts and publishes them to a GitHub release tagged `phase5-qa-<full-sha>` (created, or updated with `--clobber` on re-runs of the same commit; asset byte sizes are embedded in the release notes). Pull-request runs never publish releases. |
 
 Each push therefore produces a direct APK download at:
 
 ```
-https://github.com/saturogojo777/Testing-apk/releases/tag/phase4-qa-<commit-sha>
+https://github.com/saturogojo777/Testing-apk/releases/tag/phase5-qa-<commit-sha>
 ```
 
-(asset: `app-debug.apk`, plus `build-metadata.txt` with commit SHA, APK size,
-and SHA-256 in the workflow artifact).
+(assets: `app-debug.apk`, `app-release-unsigned.apk`, `app-release.aab`,
+`mapping.txt`; `build-metadata.txt` with commit SHA, APK/AAB sizes, and
+SHA-256 values is in the workflow artifact. See `docs/PLAY_STORE_CHECKLIST.md`
+for release signing, Data Safety, and closed-testing steps.)
 
 ## Optional fixed debug keystore (GitHub Secrets)
 

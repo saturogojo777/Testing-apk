@@ -70,6 +70,16 @@ jobs:
       - name: assembleDebug
         run: ./gradlew assembleDebug --stacktrace
 
+      # Phase 5 release hardening: R8-minified release APK (unsigned — Play
+      # App Signing handles final signing from the upload AAB) and the
+      # release AAB must both build cleanly. Log is teed so the annotation
+      # step below can surface any Gradle/R8 errors as check annotations.
+      - name: assembleRelease and bundleRelease (R8)
+        run: |
+          set +e
+          ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle-release.log"
+          exit ${PIPESTATUS[0]}
+
       # Always upload lint/JVM-test diagnostics so future failures can be
       # inspected without temporary diagnostic commits.
       # Surface the first Gradle/Kotlin/lint error lines as check annotations
@@ -77,12 +87,13 @@ jobs:
       - name: Surface Gradle errors as annotations
         if: always()
         run: |
-          log="$RUNNER_TEMP/gradle-lint.log"
-          if [ -f "$log" ]; then
-            grep -E "^e: |Error:|FAILURE|What went wrong|Unresolved reference|Compilation error" "$log" \
-              | head -n 25 \
-              | while IFS= read -r line; do echo "::error::$line"; done || true
-          fi
+          for log in "$RUNNER_TEMP/gradle-lint.log" "$RUNNER_TEMP/gradle-release.log"; do
+            if [ -f "$log" ]; then
+              grep -E "^e: |Error:|FAILURE|What went wrong|Unresolved reference|Compilation error|Missing class|R8:" "$log" \
+                | head -n 25 \
+                | while IFS= read -r line; do echo "::error::$line"; done || true
+            fi
+          done
 
       - name: Upload lint and test diagnostics
         if: always()
@@ -97,20 +108,62 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      - name: Write commit SHA and APK metadata
+      - name: Write commit SHA and APK/AAB metadata
         if: success()
         run: |
           mkdir -p app/build/outputs/apk/debug
           apk_size=$(stat -c %s app/build/outputs/apk/debug/app-debug.apk)
           apk_sha256=$(sha256sum app/build/outputs/apk/debug/app-debug.apk | cut -d ' ' -f 1)
+          rel_apk="app/build/outputs/apk/release/app-release-unsigned.apk"
+          aab="app/build/outputs/bundle/release/app-release.aab"
+          rel_size=$(stat -c %s "$rel_apk")
+          rel_sha256=$(sha256sum "$rel_apk" | cut -d ' ' -f 1)
+          aab_size=$(stat -c %s "$aab")
+          aab_sha256=$(sha256sum "$aab" | cut -d ' ' -f 1)
           {
             echo "commit_sha=${{ github.sha }}"
             echo "ref=${{ github.ref }}"
             echo "workflow=${{ github.workflow }}"
             echo "apk_size_bytes=${apk_size}"
             echo "apk_sha256=${apk_sha256}"
+            echo "release_apk_size_bytes=${rel_size}"
+            echo "release_apk_sha256=${rel_sha256}"
+            echo "aab_size_bytes=${aab_size}"
+            echo "aab_sha256=${aab_sha256}"
           } > app/build/outputs/apk/debug/build-metadata.txt
           echo "::notice::APK_SIZE_BYTES=${apk_size}; APK_SHA256=${apk_sha256}"
+          echo "::notice::RELEASE_APK_SIZE_BYTES=${rel_size}; RELEASE_APK_SHA256=${rel_sha256}"
+          echo "::notice::AAB_SIZE_BYTES=${aab_size}; AAB_SHA256=${aab_sha256}"
+          # Exact per-ABI native-library payloads inside the universal
+          # artifacts (Play generates per-device splits from the AAB, so
+          # the delivered arm64-v8a download is smaller than these).
+          python3 - "$aab" "$rel_apk" <<'PYEOF'
+          import sys, zipfile
+          def abi_payload(path):
+              totals = {}
+              with zipfile.ZipFile(path) as zf:
+                  for info in zf.infolist():
+                      parts = info.filename.split("/")
+                      if "lib" in parts:
+                          idx = parts.index("lib")
+                          if idx + 1 < len(parts):
+                              abi = parts[idx + 1]
+                              totals[abi] = totals.get(abi, 0) + info.file_size
+              return totals
+          for label, path in (("AAB", sys.argv[1]), ("RELEASE_APK", sys.argv[2])):
+              for abi, size in sorted(abi_payload(path).items()):
+                  tag = abi.upper().replace("-", "_")
+                  print(f"::notice::{label}_{tag}_LIB_PAYLOAD_BYTES={size}")
+          PYEOF
+          {
+            echo "### AssetGuard build artifacts (${{ github.sha }})"
+            echo ""
+            echo "| Artifact | Bytes |"
+            echo "| --- | ---: |"
+            echo "| app-debug.apk | ${apk_size} |"
+            echo "| app-release-unsigned.apk (R8) | ${rel_size} |"
+            echo "| app-release.aab (R8, arm64-v8a + splits per device) | ${aab_size} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload debug APK and commit metadata
         uses: actions/upload-artifact@v4
@@ -122,11 +175,31 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      # Phase 5: R8 mapping file — required to deobfuscate stack traces from
+      # release builds. Kept 30 days (longer than the ephemeral APKs).
+      - name: Upload release R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: assetguard-release-mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload unsigned release APK and AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: assetguard-release-unsigned
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/bundle/release/app-release.aab
+          retention-days: 7
+          if-no-files-found: error
+
   # Separate release job: only this job may write repository contents
-  # (create/update the GitHub release with the debug APK). The main android
-  # build/test job above stays permissions: contents: read.
+  # (create/update the GitHub release with the QA APK/AAB/mapping). The main
+  # android build/test job above stays permissions: contents: read.
   release:
-    name: Publish debug APK to GitHub release
+    name: Publish QA artifacts to GitHub release
     needs: android
     if: success() && github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -139,17 +212,42 @@ jobs:
           name: assetguard-debug-apk
           path: release-apk
 
-      - name: Publish debug APK to GitHub release
+      - name: Download unsigned release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: assetguard-release-unsigned
+          path: release-unsigned
+
+      - name: Download release R8 mapping
+        uses: actions/download-artifact@v4
+        with:
+          name: assetguard-release-mapping
+          path: release-mapping
+
+      - name: Publish QA artifacts to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="phase4-qa-${{ github.sha }}"
+          tag="phase5-qa-${{ github.sha }}"
           apk="$(find release-apk -name 'app-debug.apk' | head -n 1)"
-          test -n "$apk"
+          rel_apk="$(find release-unsigned -name 'app-release-unsigned.apk' | head -n 1)"
+          aab="$(find release-unsigned -name 'app-release.aab' | head -n 1)"
+          mapping="$(find release-mapping -name 'mapping.txt' | head -n 1)"
+          test -n "$apk" && test -n "$rel_apk" && test -n "$aab" && test -n "$mapping"
+          apk_size=$(stat -c %s "$apk")
+          rel_size=$(stat -c %s "$rel_apk")
+          aab_size=$(stat -c %s "$aab")
+          notes="Phase 5 QA artifacts built from commit ${{ github.sha }} by Android CI (R8 release build). CI compiled only — NOT device tested yet.
+
+          - app-debug.apk: ${apk_size} bytes (installable QA build)
+          - app-release-unsigned.apk: ${rel_size} bytes (R8, universal multi-ABI; unsigned — Play App Signing signs the AAB)
+          - app-release.aab: ${aab_size} bytes (R8 bundle; Play generates per-device arm64-v8a splits)
+          - mapping.txt: R8 deobfuscation mapping for this build"
           if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$tag" "$apk" --repo "${{ github.repository }}" --clobber
+            gh release upload "$tag" "$apk" "$rel_apk" "$aab" "$mapping" --repo "${{ github.repository }}" --clobber
+            gh release edit "$tag" --repo "${{ github.repository }}" --title "AssetGuard Phase 5 QA (${{ github.sha }})" --notes "$notes"
           else
-            gh release create "$tag" "$apk" --repo "${{ github.repository }}" \
-              --title "AssetGuard Phase 4 QA (${{ github.sha }})" \
-              --notes "Debug APK built from commit ${{ github.sha }} by Android CI. CI compiled only — not device tested yet."
+            gh release create "$tag" "$apk" "$rel_apk" "$aab" "$mapping" --repo "${{ github.repository }}" \
+              --title "AssetGuard Phase 5 QA (${{ github.sha }})" \
+              --notes "$notes"
           fi

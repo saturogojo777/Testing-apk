@@ -251,6 +251,7 @@ fun NotificationsScreen(
     settings: ReminderSettings,
     notificationsAllowed: Boolean,
     needsPermissionRequest: Boolean,
+    onRefreshNotificationPermission: () -> Unit = {},
     onSettingsChanged: (ReminderSettings) -> Unit,
     onEnableNotifications: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -259,6 +260,7 @@ fun NotificationsScreen(
     onBack: () -> Unit
 ) {
     val tokens = LocalAssetGuardColors.current
+    RefreshNotificationPermissionOnResume(onRefreshNotificationPermission)
     var testMessage by remember { mutableStateOf<String?>(null) }
     Column(
         modifier = Modifier

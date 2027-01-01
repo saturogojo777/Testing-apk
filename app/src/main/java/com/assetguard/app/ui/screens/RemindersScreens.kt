@@ -23,14 +23,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.assetguard.app.data.local.Asset
 import com.assetguard.app.data.local.Reminder
 import com.assetguard.app.navigation.Routes
@@ -46,7 +51,27 @@ import com.assetguard.app.util.ReminderSegment
 import com.assetguard.app.util.ReminderSettings
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
+
+/**
+ * Re-runs [onResume] whenever the host activity returns to the foreground.
+ * Used to re-check the Android 13+ notification permission after the user
+ * returns from system App Settings, so stale "notifications are off" banners
+ * disappear immediately instead of lingering until the next recomposition.
+ */
+@Composable
+fun RefreshNotificationPermissionOnResume(onResume: () -> Unit) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val currentOnResume by rememberUpdatedState(onResume)
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                currentOnResume()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+}
 
 /**
  * S-RMD-01 Reminders tab: Room-backed schedule split into
@@ -62,6 +87,7 @@ fun RemindersScreen(
     needsPermissionRequest: Boolean,
     permissionDenied: Boolean,
     onEnsureSchedule: () -> Unit,
+    onRefreshNotificationPermission: () -> Unit = {},
     onEnableNotifications: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenRules: () -> Unit,
@@ -79,6 +105,7 @@ fun RemindersScreen(
     LaunchedEffect(assets) {
         if (assets != null) onEnsureSchedule()
     }
+    RefreshNotificationPermissionOnResume(onRefreshNotificationPermission)
 
     BottomNavigationShell(
         selectedRoute = Routes.REMINDERS,
@@ -268,23 +295,12 @@ private fun ReminderRow(
     val today = LocalDate.now()
     val dueDate = FormatUtils.fromEpoch(reminder.dueAt) ?: today
     val warrantyEnd = asset?.let { FormatUtils.fromEpoch(it.warrantyEnd) }
-    val rightLabel = when {
-        reminder.rule.startsWith("WARRANTY") && warrantyEnd != null -> {
-            val days = ChronoUnit.DAYS.between(today, warrantyEnd)
-            when {
-                days < 0L -> "Expired ${-days}d ago"
-                days == 0L -> "Expires today"
-                else -> "$days days left"
-            }
-        }
-        else -> {
-            val days = ChronoUnit.DAYS.between(today, dueDate)
-            when {
-                days < 0L -> "Overdue ${-days}d"
-                days == 0L -> "Due today"
-                else -> "Due in ${days}d"
-            }
-        }
+    // Primary countdown is always to this reminder's own due date; the
+    // linked warranty expiry (when different) is labelled separately below.
+    val rightLabel = if (reminder.status == ReminderEngine.STATUS_DONE) {
+        "Done"
+    } else {
+        ReminderEngine.dueCountdownLabel(dueDate, today)
     }
     Surface(
         modifier = Modifier
@@ -322,6 +338,14 @@ private fun ReminderRow(
                 color = tokens.textSecondary,
                 style = MaterialTheme.typography.bodySmall
             )
+            if (reminder.rule.startsWith("WARRANTY") && warrantyEnd != null) {
+                Text(
+                    text = "${ReminderEngine.warrantyCountdownLabel(warrantyEnd, today)} · " +
+                        "ends ${FormatUtils.formatDate(asset?.warrantyEnd, dateFormat)}",
+                    color = tokens.textSecondary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             if (asset != null) {
                 TextButton(onClick = onOpenAsset, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Open asset")
@@ -554,12 +578,14 @@ fun ReminderRulesScreen(
     notificationsAllowed: Boolean,
     needsPermissionRequest: Boolean,
     permissionDenied: Boolean,
+    onRefreshNotificationPermission: () -> Unit = {},
     onSettingsChanged: (ReminderSettings) -> Unit,
     onEnableNotifications: () -> Unit,
     onOpenSettings: () -> Unit,
     onBack: () -> Unit
 ) {
     val tokens = LocalAssetGuardColors.current
+    RefreshNotificationPermissionOnResume(onRefreshNotificationPermission)
     Column(
         modifier = Modifier
             .fillMaxSize()
