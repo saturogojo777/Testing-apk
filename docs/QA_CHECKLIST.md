@@ -1,0 +1,122 @@
+# AssetGuard — QA Checklist
+
+> **Status:** Blueprint prototype verified · native QA pending · **Version:** 1.0-draft
+> Used per phase and at final release. A feature is not "done" until every applicable row passes.
+>
+> **Prototype verification (2027-01-01):** `prototype/test/smoke.test.js` passed **66/66** jsdom journey checks. This covers prototype navigation and simulated data flows only; it does not verify CameraX, ML Kit OCR, Room, WorkManager, native exports, biometrics, or device accessibility. Prototype issues found and fixed include stale overlay timers, dead placeholder actions, missing undo, incomplete delete confirmation, and OCR-to-form state loss.
+
+---
+
+## 1. Functional
+
+### 1.1 Assets
+- [ ] Create asset manually; required-field validation blocks save and shows inline errors.
+- [ ] Edit asset; changes persist; timeline records an edit event.
+- [ ] Delete asset requires confirmation; undo snackbar works (5s).
+- [ ] Rotation / process-death does not lose a draft.
+- [ ] Search matches name, brand, model, serial, retailer, tags, notes.
+- [ ] Sort (newest, name, value, expiry) and filters produce correct ordering.
+- [ ] Warranty status pill colour/icon/text matches true state.
+
+### 1.2 Capture
+- [ ] Camera opens, capture saves image before processing.
+- [ ] Gallery import works; permission denial shows rationale + settings path.
+- [ ] OCR pre-fills fields; every field remains editable.
+- [ ] Low-confidence fields are flagged; user can still save.
+- [ ] OCR failure falls back to manual entry without losing the image.
+
+### 1.3 Documents
+- [ ] Add from camera, gallery and file; thumbnails render.
+- [ ] Type badges correct (Receipt/Warranty/Manual/Other).
+- [ ] Viewer pinch-zooms; share works for image and PDF.
+- [ ] Delete requires confirmation; asset remains.
+
+### 1.4 Warranty & reminders
+- [ ] Days-remaining math correct across month/year boundaries and leap years.
+- [ ] Expired assets show danger styling; no-warranty shows neutral.
+- [ ] Using WorkManager test scheduling, the daily local check posts due reminders within the documented non-exact daily window (allowing OS/battery deferral); never assert an exact alarm.
+- [ ] Snooze shifts the due date; Mark done moves it to Done.
+- [ ] Reminder rules regenerate pending reminders only.
+
+### 1.5 Export
+- [ ] Basic PDF receipt/passport contains correct asset data; Full Claim Packets are post-MVP.
+- [ ] JSON export parses and round-trips with valid schema and no data loss.
+- [ ] Share sheet opens with the file attached.
+- [ ] Export failure shows an error and retry.
+
+### 1.6 Backup & restore
+- [ ] Backup creates a valid ZIP with a JSON manifest, referenced files, and SHA-256 checksums.
+- [ ] Restore verifies checksums and validates the file before any destructive action.
+- [ ] Restore does not duplicate records or files (idempotent re-import using stable IDs).
+- [ ] Corrupt backup produces a clear error, not a crash.
+
+### 1.7 Settings & privacy
+- [ ] Every settings row navigates somewhere; no dead rows.
+- [ ] Theme choice applies immediately and persists.
+- [ ] Notification master toggle suppresses all channels.
+- [ ] Post-MVP (`S-SEC-01`): app lock gates launch; PIN fallback works; no data visible before unlock.
+- [ ] Delete-all requires typed confirmation (post-MVP Data Management scope).
+
+---
+
+## 2. Non-functional
+
+- [ ] Cold start < 1.5s on a mid-tier device.
+- [ ] Scrolling lists stay at 60fps with 200+ assets.
+- [ ] App works fully offline for all MVP local features; no cloud actions or unapproved pending-state stubs are exposed.
+- [ ] No ANRs; disk I/O off the main thread.
+- [ ] Database migrations tested (v1→v2 upgrade path).
+
+---
+
+## 3. UI / UX consistency
+
+- [ ] All screens reviewed in light **and** dark themes.
+- [ ] Colours/radii/type match `DESIGN_SYSTEM.md` tokens.
+- [ ] Bottom navigation shows the correct active item on every screen.
+- [ ] Every icon-only control has a content description.
+- [ ] Touch targets ≥ 48dp; no overlapping tappable areas.
+- [ ] Layouts reflow at 200% font scale and on small (360dp) screens.
+- [ ] Contrast ≥ 4.5:1 (text) and ≥ 3:1 (graphics) in both themes.
+- [ ] No placeholder functionality is presented as real.
+
+---
+
+## 4. Navigation audit
+
+- [ ] Every clickable element has a defined destination/action (see registry).
+- [ ] Back navigation returns to the expected previous screen.
+- [ ] Deep links / notification taps open the correct screen.
+- [ ] No screen is a dead end.
+
+---
+
+## 5. MVP v1.0 addition checks
+
+### Barcode & QR
+- [ ] Offline barcode/QR scanning works for EAN-13/8, UPC-A/E, QR, and Code 128/39 using bundled ML Kit; no network lookup is required.
+- [ ] Verify the flashlight toggle and duplicate-scan debounce; repeated scans do not create duplicate field updates.
+- [ ] Barcode/QR results populate only `serialNumber`, `sku`, and `model`; no fake product lookup or automatic warranty claim occurs.
+- [ ] Camera permission denial offers manual `serialNumber`/`sku`/`model` entry without losing the Add/Edit draft.
+
+### Custom categories
+- [ ] Custom category create and rename work and persist across restart.
+- [ ] Safe category deletion reassigns every linked asset to **Uncategorized** instead of deleting assets or leaving invalid references.
+
+### Images, memory, and export
+- [ ] Saved receipt/asset images are downsampled to a maximum 1600 px long edge at ~80% JPEG quality with ~256 px thumbnails before app-private saving.
+- [ ] A budget-device profile completes large-image capture, thumbnail generation, and backup without OOM or ANR; backup ZIP size remains bounded.
+- [ ] JSON export parses and round-trips with valid schema and no data loss.
+- [ ] CSV export parses with valid headers/rows and round-trips without data loss.
+
+## 6. Test evidence (to be filled during phases)
+
+| Phase | Tests run | Pass | Fail | Notes |
+|---|---:|---:|---:|---|
+| 0 — prototype | 66 jsdom journey checks | 66 | 0 | Simulated web flows only; native tests pending |
+| 1 | — | — | — | pending |
+| 2 | — | — | — | pending |
+| 3 | — | — | — | pending |
+| 4 | — | — | — | pending |
+| 5 | — | — | — | pending |
+| 6 | — | — | — | pending |
