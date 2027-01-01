@@ -14,6 +14,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Locale
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -76,6 +77,21 @@ class DocumentStore(context: Context) {
 
     fun delete(document: Document) = delete(document.uri)
 
+    /** App-private directory holding original attachments (used by backup/restore). */
+    val storageRoot: File get() = root
+
+    /**
+     * Deterministic restored-file location for a backup document. The document
+     * id plus a sanitized original name makes re-restoring the same backup
+     * overwrite the same path instead of creating duplicates.
+     */
+    fun restoredDocumentFile(documentId: Long, originalFileName: String): File =
+        File(root, "restore_${documentId}_${sanitizeFileName(originalFileName)}")
+
+    /** Thumbnail location that [thumbnailFor] derives from a restored main file. */
+    fun restoredThumbnailFile(documentFile: File): File =
+        File(thumbnailRoot, "${documentFile.nameWithoutExtension}_thumb.jpg")
+
     private fun compressImage(source: File): StoredDocumentFile {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(source.absolutePath, bounds)
@@ -121,7 +137,7 @@ class DocumentStore(context: Context) {
                 Bitmap.createScaledBitmap(scaled, thumbSize.width, thumbSize.height, true)
             }
             thumbnailReference = thumbnail
-            val baseName = "img_${System.currentTimeMillis()}_${thumbnailRoot.listFiles().orEmpty().size}"
+            val baseName = "img_${System.currentTimeMillis()}_${UUID.randomUUID()}"
             val output = File(root, "$baseName.jpg")
             val outputThumbnail = File(thumbnailRoot, "${baseName}_thumb.jpg")
             mainFile = output
@@ -252,7 +268,16 @@ class DocumentStore(context: Context) {
         }
     }
 
-    private companion object {
+    companion object {
         val imageExtensions = setOf("jpg", "jpeg", "png", "webp", "heic", "heif")
+
+        /** Safe single file name for private storage and backup zip entries. */
+        fun sanitizeFileName(name: String): String {
+            val cleaned = name.substringAfterLast('/').substringAfterLast('\\')
+                .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                .trim('.', '_')
+                .take(80)
+            return cleaned.ifBlank { "file" }
+        }
     }
 }

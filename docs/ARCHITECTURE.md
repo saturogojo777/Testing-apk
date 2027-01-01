@@ -1,7 +1,7 @@
 # AssetGuard — Native Architecture
 
-> **Status:** G1 approved · Phase 1 implementation in progress · CI compiled · device evidence pending
-> **Scope:** native Phase 1 implementation plus the architecture decision record.
+> **Status:** G1 approved · Phases 1–3 merged/CI-compiled · Phase 4 code written (PR #4) · device evidence pending for Phases 2–4
+> **Scope:** native Phase 1–4 implementation plus the architecture decision record.
 
 ## 1. Locked application stack
 
@@ -84,3 +84,14 @@ A backup is a **ZIP containing a JSON manifest and referenced payload files**. T
 ## 9. G1 boundary
 
 G1 is approved and authorizes Phase 1 native implementation only. Phase 2–4 remain unauthorized until explicit Phase 1 review/device sign-off; CI compilation and device tests are not replaced by this document.
+
+## 10. Phase 4 implementation addendum (PR #4)
+
+Phase 4 ships warranty reminders, SAF backup/restore, and basic export with **no Room schema change**: the database stays at **version 1**, so no v1 → v2 migration is introduced in this phase (the documented migration test path in §2 remains the required route for the first future schema change). Existing `Reminder` rows carry the schedule (`rule` = `WARRANTY_30D`/`WARRANTY_7D`/`WARRANTY_1D`/`WARRANTY_0D`/`WARRANTY_EXPIRED`/`MANUAL`, `status` = `PENDING`/`SNOOZED`/`DONE`); reminder rules and already-notified keys live in app-private preferences.
+
+- **Reminders (S-RMD-01/02/03, S-SET-06):** pure window math in `util/ReminderEngine.kt` — a threshold fires once on the first daily check inside its window (catch-up included), `alreadyNotifiedKeys` makes repeats duplicate-free, expired warranties fire a single after-expiry notice, and the master switch/threshold toggles suppress delivery. `notifications/ReminderWorker.kt` is a WorkManager **daily periodic** `CoroutineWorker` (no exact alarms, no `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM`); it syncs pending auto rows idempotently (regeneration deletes only PENDING rows of disabled thresholds, never DONE/MANUAL) and posts local notifications with `PendingIntent.FLAG_IMMUTABLE` tap intents carrying the asset id. `POST_NOTIFICATIONS` (Android 13+) is requested only from explicit Enable buttons in Reminders/Rules/Notifications — never on cold start or onboarding — and denial keeps the full in-app schedule working.
+- **Backup & restore (S-SET-02/03):** `data/backup/BackupService.kt` writes one ZIP via SAF `CreateDocument`: `manifest.json` (format/schema/database versions, counts, per-file SHA-256 + sizes), `manifest.sha256` (checksum of the manifest itself), `data.json` (full Room snapshot with stable ids), and `files/doc-<id>-<name>` payloads for private attachments/thumbnails. Restore copies the picked archive to a temp file and verifies manifest checksum, schema, counts/references, and every payload SHA-256 **before any Room write**; corrupt/invalid archives are rejected cleanly with existing data untouched. Applying a verified restore copies files to deterministic private paths and upserts every row by stable id in one transaction, so re-restoring is idempotent. `allowBackup="false"` is unchanged. Wire formats + validation are pure Kotlin (`util/BackupManifest.kt`, `util/MiniJson.kt`) and JVM tested.
+- **Export (S-AST-10, S-AST-09):** passport PDF via framework `PdfDocument` (receipt image embedded when attached), plus assets-list JSON/CSV with RFC 4180 escaping (`util/AssetExport.kt`), all through SAF `CreateDocument`. No third-party PDF/paid/GPL libraries.
+- **CI (`docs/CI_AND_RELEASE.md`):** main `android` job is `contents: read`; publishing moved to a separate `release` job (`needs: android`, `contents: write`, push-only); lint/test diagnostics upload unconditionally (`if: always()`); an optional fixed debug keystore can be supplied via GitHub Secrets with clean fallback to the default debug keystore. No keystore is committed (`.gitignore`).
+
+Offline-first invariants are unchanged: no `INTERNET` permission (`tools:node="remove"` retained), no broad storage permissions (SAF only), no exact alarms, no ads/billing/accounts, `minSdk 26` / `targetSdk 36`, single `:app` module, Compose + Material 3.

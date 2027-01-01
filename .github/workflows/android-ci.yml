@@ -8,7 +8,7 @@ jobs:
   android:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -30,6 +30,31 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
+      # Optional fixed debug keystore: when the DEBUG_KEYSTORE_BASE64 secret
+      # is set, decode it and point Gradle at it (see docs/CI_AND_RELEASE.md).
+      # When the secret is absent this step is a no-op and the build cleanly
+      # falls back to the standard default Android debug keystore.
+      - name: Restore optional fixed debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
+        run: |
+          if [ -z "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "No DEBUG_KEYSTORE_BASE64 secret configured; using the default Android debug keystore."
+            exit 0
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          {
+            echo "DEBUG_KEYSTORE_PATH=$HOME/.android/debug.keystore"
+            echo "DEBUG_KEYSTORE_PASSWORD=$DEBUG_KEYSTORE_PASSWORD"
+            echo "DEBUG_KEY_ALIAS=$DEBUG_KEY_ALIAS"
+            echo "DEBUG_KEY_PASSWORD=$DEBUG_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+          echo "Restored fixed debug keystore from GitHub Secrets."
+
       - name: lintDebug
         run: ./gradlew lintDebug --stacktrace
 
@@ -41,6 +66,21 @@ jobs:
 
       - name: assembleDebug
         run: ./gradlew assembleDebug --stacktrace
+
+      # Always upload lint/JVM-test diagnostics so future failures can be
+      # inspected without temporary diagnostic commits.
+      - name: Upload lint and test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assetguard-diagnostics-${{ github.sha }}
+          path: |
+            app/build/reports/lint-results*.html
+            app/build/reports/lint-results*.xml
+            app/build/test-results/
+            app/build/reports/tests/
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Write commit SHA and APK metadata
         if: success()
@@ -67,17 +107,34 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # Separate release job: only this job may write repository contents
+  # (create/update the GitHub release with the debug APK). The main android
+  # build/test job above stays permissions: contents: read.
+  release:
+    name: Publish debug APK to GitHub release
+    needs: android
+    if: success() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download debug APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: assetguard-debug-apk
+          path: release-apk
+
       - name: Publish debug APK to GitHub release
-        if: success() && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="phase3-qa-${{ github.sha }}"
-          apk="app/build/outputs/apk/debug/app-debug.apk"
+          tag="phase4-qa-${{ github.sha }}"
+          apk="$(find release-apk -name 'app-debug.apk' | head -n 1)"
+          test -n "$apk"
           if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$tag" "$apk" --repo "${{ github.repository }}" --clobber
           else
             gh release create "$tag" "$apk" --repo "${{ github.repository }}" \
-              --title "AssetGuard Phase 3 QA (${{ github.sha }})" \
-              --notes "Debug APK built from commit ${{ github.sha }} by Android CI."
+              --title "AssetGuard Phase 4 QA (${{ github.sha }})" \
+              --notes "Debug APK built from commit ${{ github.sha }} by Android CI. CI compiled only — not device tested yet."
           fi

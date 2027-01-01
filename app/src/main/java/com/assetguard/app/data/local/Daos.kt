@@ -19,11 +19,20 @@ interface AssetDao {
     @Query("SELECT * FROM assets WHERE id = :id")
     suspend fun findById(id: Long): Asset?
 
+    @Query("SELECT * FROM assets ORDER BY id ASC")
+    suspend fun findAll(): List<Asset>
+
     @Insert
     suspend fun insert(asset: Asset): Long
 
     @Update
     suspend fun update(asset: Asset)
+
+    /** Stable-id upsert used by idempotent backup restore. */
+    @Transaction
+    suspend fun upsert(asset: Asset) {
+        if (findById(asset.id) == null) insert(asset) else update(asset)
+    }
 
     @Query("DELETE FROM assets WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -40,8 +49,20 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE name = :name COLLATE NOCASE LIMIT 1")
     suspend fun findByName(name: String): Category?
 
+    @Query("SELECT * FROM categories ORDER BY id ASC")
+    suspend fun findAll(): List<Category>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(category: Category): Long
+
+    @Update
+    suspend fun update(category: Category)
+
+    /** Stable-id upsert used by idempotent backup restore. */
+    @Transaction
+    suspend fun upsert(category: Category) {
+        if (findById(category.id) == null) insert(category) else update(category)
+    }
 
     @Query("UPDATE categories SET name = :name WHERE id = :categoryId AND isSystem = 0")
     suspend fun renameCustom(categoryId: Long, name: String): Int
@@ -77,6 +98,9 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE assetId = :assetId ORDER BY createdAt DESC")
     fun observeForAsset(assetId: Long): Flow<List<Document>>
 
+    @Query("SELECT * FROM documents ORDER BY id ASC")
+    fun observeAll(): Flow<List<Document>>
+
     @Query("SELECT * FROM documents WHERE id = :id")
     fun observeById(id: Long): Flow<Document?>
 
@@ -86,8 +110,20 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE assetId = :assetId")
     suspend fun findForAsset(assetId: Long): List<Document>
 
+    @Query("SELECT * FROM documents ORDER BY id ASC")
+    suspend fun findAll(): List<Document>
+
     @Insert
     suspend fun insert(document: Document): Long
+
+    @Update
+    suspend fun update(document: Document)
+
+    /** Stable-id upsert used by idempotent backup restore. */
+    @Transaction
+    suspend fun upsert(document: Document) {
+        if (findById(document.id) == null) insert(document) else update(document)
+    }
 
     @Query("DELETE FROM documents WHERE id = :id")
     suspend fun deleteById(id: Long): Int
@@ -101,11 +137,29 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE assetId = :assetId")
     suspend fun findForAsset(assetId: Long): List<Reminder>
 
+    @Query("SELECT * FROM reminders ORDER BY dueAt ASC, id ASC")
+    fun observeAll(): Flow<List<Reminder>>
+
+    @Query("SELECT * FROM reminders ORDER BY dueAt ASC, id ASC")
+    suspend fun findAll(): List<Reminder>
+
+    @Query("SELECT * FROM reminders WHERE id = :id")
+    suspend fun findById(id: Long): Reminder?
+
     @Insert
     suspend fun insert(reminder: Reminder): Long
 
     @Update
     suspend fun update(reminder: Reminder)
+
+    /** Stable-id upsert used by idempotent backup restore. */
+    @Transaction
+    suspend fun upsert(reminder: Reminder) {
+        if (findById(reminder.id) == null) insert(reminder) else update(reminder)
+    }
+
+    @Query("DELETE FROM reminders WHERE id = :id")
+    suspend fun deleteById(id: Long): Int
 }
 
 @Dao
@@ -116,6 +170,21 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE assetId = :assetId")
     suspend fun findForAsset(assetId: Long): List<Event>
 
+    @Query("SELECT * FROM events ORDER BY id ASC")
+    suspend fun findAll(): List<Event>
+
+    @Query("SELECT * FROM events WHERE id = :id")
+    suspend fun findById(id: Long): Event?
+
     @Insert
     suspend fun insert(event: Event): Long
+
+    @Update
+    suspend fun update(event: Event)
+
+    /** Stable-id upsert used by idempotent backup restore. */
+    @Transaction
+    suspend fun upsert(event: Event) {
+        if (findById(event.id) == null) insert(event) else update(event)
+    }
 }

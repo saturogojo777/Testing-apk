@@ -14,9 +14,30 @@ android {
         applicationId = "com.assetguard.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0-phase3"
+        versionCode = 2
+        versionName = "1.0-phase4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Optional fixed debug keystore (CI only): when DEBUG_KEYSTORE_PATH is
+    // present (set by android-ci.yml from GitHub Secrets), sign debug builds
+    // with it so QA installs share one signature. Without the env var this
+    // block is skipped and the standard default debug keystore is used.
+    // See docs/CI_AND_RELEASE.md. Never commit a real keystore.
+    signingConfigs {
+        val ciDebugKeystorePath = System.getenv("DEBUG_KEYSTORE_PATH")
+            ?.takeIf { it.isNotBlank() }
+        if (ciDebugKeystorePath != null) {
+            getByName("debug") {
+                storeFile = file(ciDebugKeystorePath)
+                storePassword = System.getenv("DEBUG_KEYSTORE_PASSWORD")
+                    ?.takeIf { it.isNotBlank() } ?: "android"
+                keyAlias = System.getenv("DEBUG_KEY_ALIAS")
+                    ?.takeIf { it.isNotBlank() } ?: "androiddebugkey"
+                keyPassword = System.getenv("DEBUG_KEY_PASSWORD")
+                    ?.takeIf { it.isNotBlank() } ?: "android"
+            }
+        }
     }
 
     buildTypes {
@@ -62,6 +83,9 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    // Phase 4: daily offline warranty reminder check (non-exact, no alarms).
+    implementation(libs.androidx.work.runtime.ktx)
 
     // Phase 3: bundled, offline camera and ML Kit features.
     implementation("androidx.camera:camera-camera2:1.4.1")

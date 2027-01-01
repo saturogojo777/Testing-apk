@@ -48,7 +48,9 @@ fun AssetPassportScreen(
     onEdit: () -> Unit,
     onDelete: (Long) -> Unit,
     documents: List<Document> = emptyList(),
-    onDocuments: () -> Unit = {}
+    onDocuments: () -> Unit = {},
+    onWarranty: () -> Unit = {},
+    onExport: () -> Unit = {}
 ) {
     val tokens = LocalAssetGuardColors.current
     if (asset == null) {
@@ -142,8 +144,21 @@ fun AssetPassportScreen(
             }
 
             Spacer(Modifier.height(16.dp))
-            TextButton(onClick = onDocuments) {
-                Text("Documents (${documents.size})")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TextButton(onClick = onDocuments, modifier = Modifier.weight(1f)) {
+                    Text("Documents (${documents.size})")
+                }
+                TextButton(onClick = onWarranty, modifier = Modifier.weight(1f)) {
+                    Text("Warranty")
+                }
+                TextButton(onClick = onExport, modifier = Modifier.weight(1f)) {
+                    Text("Export")
+                }
             }
 
             Spacer(Modifier.height(24.dp))
@@ -211,7 +226,7 @@ fun AssetPassportScreen(
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+fun InfoRow(label: String, value: String) {
     val tokens = LocalAssetGuardColors.current
     Column(
         modifier = Modifier

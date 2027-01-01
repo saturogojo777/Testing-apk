@@ -7,3 +7,9 @@ build/
 local.properties
 .idea/
 *.iml
+# Never commit signing material; CI uses GitHub Secrets instead
+# (see docs/CI_AND_RELEASE.md).
+*.keystore
+*.jks
+keystore.properties
+debug.keystore
