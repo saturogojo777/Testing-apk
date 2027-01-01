@@ -15,7 +15,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 object OfflineOcr {
     suspend fun recognize(context: Context, imagePath: String): String {
         val recognizer = TextRecognition.getClient(
-            TextRecognizerOptions.Builder(context.applicationContext).build()
+            TextRecognizerOptions.Builder().build()
         )
         return try {
             val image = InputImage.fromFilePath(

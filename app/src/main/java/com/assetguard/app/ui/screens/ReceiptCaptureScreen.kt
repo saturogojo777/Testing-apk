@@ -68,7 +68,7 @@ fun ReceiptCaptureScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { permissionGranted = it }
-    fun processStoredImage(stored: StoredDocumentFile) {
+    suspend fun processStoredImage(stored: StoredDocumentFile) {
         var ocrError: String? = null
         val rawText = try {
             OfflineOcr.recognize(context, stored.uri)

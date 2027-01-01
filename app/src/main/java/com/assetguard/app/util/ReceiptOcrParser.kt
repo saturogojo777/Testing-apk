@@ -74,7 +74,7 @@ class ReceiptOcrParser {
     private fun extractDate(text: String, activeFormat: DateFormat): String {
         val candidates = DATE_REGEX.findAll(text).map { it.value }.toList()
         for (candidate in candidates) {
-            val normalized = candidate.replace(' ', '')
+            val normalized = candidate.replace(" ", "")
             val formats = if (normalized.take(4).all { it.isDigit() } && normalized.length >= 8) {
                 listOf(DateFormat.YYYY_MM_DD)
             } else {

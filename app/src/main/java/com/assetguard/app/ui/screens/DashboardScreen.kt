@@ -132,7 +132,7 @@ fun DashboardScreen(
                     )
                     stats.totalsByCurrency.forEach { (code, total) ->
                         Text(
-                            text = "$code  ${formatCurrencyTotal(code, total, displayCurrency)}",
+                            text = "$code  ${formatCurrencyTotal(code, total)}",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                         )

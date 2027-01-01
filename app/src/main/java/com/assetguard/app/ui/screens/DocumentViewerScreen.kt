@@ -77,8 +77,8 @@ fun DocumentViewerScreen(
 
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
-    val transformableState = rememberTransformableState { pan, zoom, _ ->
-        offset += pan
+    val transformableState = rememberTransformableState { pan: Offset, zoom: Float, _: Float ->
+        offset = Offset(offset.x + pan.x, offset.y + pan.y)
         scale = (scale * zoom).coerceIn(0.5f, 5f)
     }
     Column(modifier = Modifier.fillMaxSize()) {
