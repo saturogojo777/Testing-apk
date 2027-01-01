@@ -34,13 +34,7 @@ jobs:
           ./gradlew lintDebug --stacktrace --console=plain --no-daemon > /tmp/assetguard-lint.log 2>&1
           rc=$?
           if [ "$rc" -ne 0 ]; then
-            {
-              echo "LOG_SIZE=$(wc -c < /tmp/assetguard-lint.log)"
-              echo "HEAD"
-              head -80 /tmp/assetguard-lint.log
-              echo "TAIL"
-              tail -100 /tmp/assetguard-lint.log
-            } | awk '{printf "%s|", $0} END {print ""}' | while IFS= read -r line; do
+            grep -A 8 -B 2 -E "Lint found|First failure|Error:|error:" /tmp/assetguard-lint.log | head -100 | awk '{printf "%s|", $0} END {print ""}' | while IFS= read -r line; do
               echo "::error::$line"
             done
           fi
