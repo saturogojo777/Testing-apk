@@ -55,7 +55,7 @@
 - `S-RMD-01/02/03` basic reminders/rules + WorkManager daily local check; Android 13+ `POST_NOTIFICATIONS` is contextual; no exact alarms.
 - `S-SET-02/03` SAF ZIP/JSON manifest backup/restore with SHA-256 checksums and idempotent restore; `S-SET-06` notification settings.
 - **Code Written:** ✅ Phase 4 reminders (Room schedule + daily WorkManager worker + contextual permission), SAF backup/restore, PDF/JSON/CSV export, warranty screen, and JVM tests are implemented on PR #4 (open, unmerged). Room schema stays v1 — no migration in this phase (see `ARCHITECTURE.md` §10). Queued fixes also landed: `DocumentStore` UUID suffix, split CI `release` job + always-on diagnostics, optional Secrets-based fixed debug keystore (`docs/CI_AND_RELEASE.md`).
-- **CI Compiled:** ⏳ pending PR #4 CI at time of writing; run IDs recorded in `QA_CHECKLIST.md` after the green run.
+- **CI Compiled:** ✅ PR #4 push run `53147582813` and PR run `53147587413` passed `lintDebug`, `testDebugUnitTest` (65 JVM tests), Android-test Kotlin compilation, `assembleDebug`, artifact upload, and the separate `release` job (APK 83,658,509 bytes, SHA-256 `a576051e…b3596` at code commit `1f21511`).
 - **Device Tested:** ⏳ pending the user's real-phone Phase 4 audit; no Phase 4 device result is claimed.
 - **Depends on:** Phase 3. **Status:** Code Written — stop after PR #4 CI and the user real-phone audit.
 

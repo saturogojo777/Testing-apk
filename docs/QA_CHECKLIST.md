@@ -22,7 +22,7 @@
 | **Phase 3 Device Tested** | ⏳ Pending | The user will audit the code and test OCR, Barcode, and Camera on a real phone. No Phase 3 install or device result is claimed. |
 | **Phase 3 JVM unit tests** | 31 written; CI task passed | Parser, dashboard statistics, and image-sizing tests passed in CI; no local JVM run is claimed. |
 | **Phase 4 Code Written** | ✅ Complete on PR #4 (open, unmerged) | Reminders schedule + daily WorkManager worker + contextual POST_NOTIFICATIONS, SAF ZIP backup/restore with SHA-256 manifest verification before any DB write, PDF/JSON/CSV export, warranty screen, `DocumentStore` UUID fix, split CI release job + always-on diagnostics + optional Secrets debug keystore. Room schema unchanged (v1; no migration). |
-| **Phase 4 CI Compiled** | ⏳ Recorded after PR #4 green run | `lintDebug`, `testDebugUnitTest`, Android-test Kotlin compilation, and `assembleDebug` in GitHub Actions; run IDs appended below once green. |
+| **Phase 4 CI Compiled** | ✅ Passed for code commit `1f21511` (push run `53147582813`, PR run `53147587413`) | `lintDebug`, `testDebugUnitTest` (65 JVM tests: 35 pre-existing + 30 new Phase 4), Android-test Kotlin compilation, `assembleDebug`, APK artifact upload, and the separate `release` job all passed; debug APK published to release `phase4-qa-1f21511696848c30fc1b0563b515fbee90ccce7f`. A later docs-only commit re-ran the same green CI (see PR #4). |
 | **Phase 4 Device Tested** | ⏳ Pending | User real-phone audit still required for reminders/notifications, SAF backup/restore round-trip, and PDF/CSV/JSON exports. No Phase 4 device result is claimed. |
 
 ---
@@ -137,6 +137,6 @@
 | 1 | 8 JVM unit tests passed in CI; Android-test compilation passed; user real-device QA passed | 8 CI JVM tests | 0 CI JVM failures | Runs `53108645736`/`53108648821`; user verified all six fixes |
 | 2 | 19 JVM unit tests passed in CI; Android-test compilation passed; device run pending | 19 CI JVM tests | 0 CI JVM failures | Run `53112673064`; Phase 2 real-device audit pending |
 | 3 | 31 JVM unit tests passed in CI; Android-test compilation passed; device run pending | 31 CI JVM tests | 0 CI JVM failures | Runs `53126567545`/`53126573062`; Phase 3 real-device audit pending |
-| 4 | PR #4 CI: lintDebug + testDebugUnitTest + Android-test compilation + assembleDebug (run IDs in §Phase 4 evidence above); device run pending | (see evidence table) | 0 CI failures expected | CI compiled only (NOT device tested yet); JVM test count from CI test-results XML |
+| 4 | PR #4 CI runs `53147582813` (push) + `53147587413` (PR): lintDebug, testDebugUnitTest (65 JVM tests), compileDebugAndroidTestKotlin, assembleDebug — all passed; device run pending | 65 CI JVM tests | 0 CI failures | CI Compiled only (NOT Device Tested yet); diagnostics artifacts (`assetguard-diagnostics-<sha>`) uploaded with `if: always()` |
 | 5 | — | — | — | pending |
 | 6 | — | — | — | pending |
