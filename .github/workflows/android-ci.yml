@@ -29,7 +29,16 @@ jobs:
         run: chmod +x gradlew
 
       - name: lintDebug
-        run: ./gradlew lintDebug --stacktrace
+        run: |
+          set +e
+          ./gradlew lintDebug --stacktrace --console=plain --no-daemon > /tmp/assetguard-lint.log 2>&1
+          rc=$?
+          if [ "$rc" -ne 0 ]; then
+            grep -E "^e: |\\.kt:[0-9]+|error:|Compilation error|FAILURE:|Unresolved|Expected|No value" /tmp/assetguard-lint.log | head -120 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          exit "$rc"
 
       - name: testDebugUnitTest
         run: ./gradlew testDebugUnitTest --stacktrace
