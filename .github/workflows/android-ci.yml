@@ -34,7 +34,10 @@ jobs:
           ./gradlew lintDebug --stacktrace --console=plain --no-daemon > /tmp/assetguard-lint.log 2>&1
           rc=$?
           if [ "$rc" -ne 0 ]; then
-            tail -160 /tmp/assetguard-lint.log | while IFS= read -r line; do
+            grep -E "^e: |UnsafeOptInUsageError|error:|Compilation error|FAILURE:" /tmp/assetguard-lint.log | head -40 | tr '\n' '|' | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            grep -B 35 -A 20 "UnsafeOptInUsageError" /tmp/assetguard-lint.log | head -80 | tr '\n' '|' | while IFS= read -r line; do
               echo "::error::$line"
             done
           fi
