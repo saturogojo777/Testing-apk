@@ -29,30 +29,10 @@ jobs:
         run: chmod +x gradlew
 
       - name: lintDebug
-        run: |
-          set +e
-          ./gradlew lintDebug --stacktrace > /tmp/lintDebug.log 2>&1
-          status=$?
-          if [ "$status" -ne 0 ]; then
-            grep -Ei '(^e:|error|failure|what went wrong|caused by|execution failed|exception)' /tmp/lintDebug.log | tail -60 | while IFS= read -r line; do
-              echo "::error::$line"
-            done
-            exit "$status"
-          fi
-          cat /tmp/lintDebug.log
+        run: ./gradlew lintDebug --stacktrace
 
       - name: testDebugUnitTest
-        run: |
-          set +e
-          ./gradlew testDebugUnitTest --stacktrace > /tmp/testDebugUnitTest.log 2>&1
-          status=$?
-          if [ "$status" -ne 0 ]; then
-            grep -Ei '(^e:|error|failure|what went wrong|caused by|execution failed|exception|failed|assertion|expected|actual)' /tmp/testDebugUnitTest.log | tail -80 | while IFS= read -r line; do
-              echo "::error::$line"
-            done
-            exit "$status"
-          fi
-          cat /tmp/testDebugUnitTest.log
+        run: ./gradlew testDebugUnitTest --stacktrace
 
       - name: Compile Android migration tests
         run: ./gradlew compileDebugAndroidTestKotlin --stacktrace
