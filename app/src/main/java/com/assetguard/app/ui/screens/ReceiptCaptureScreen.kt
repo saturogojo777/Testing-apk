@@ -225,7 +225,7 @@ fun ReceiptCaptureScreen(
             ) {
                 if (cameraLoading) {
                     Row(
-                        horizontalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CircularProgressIndicator()
