@@ -31,30 +31,24 @@ jobs:
       - name: lintDebug
         id: lint
         continue-on-error: true
-        run: ./gradlew lintDebug --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew lintDebug --stacktrace 2>&1 | tee /tmp/lint-debug.log
 
       - name: Emit lint diagnostics temporarily
         if: steps.lint.outcome == 'failure'
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import xml.etree.ElementTree as ET
 
-          report = Path("app/build/reports/lint-results-debug.xml")
-          if not report.exists():
-              print("::error::Android lint report was not generated")
-          else:
-              root = ET.parse(report).getroot()
-              for issue in root.findall("issue"):
-                  if issue.attrib.get("severity") not in ("Error", "Fatal"):
-                      continue
-                  location = issue.find("location")
-                  def field(name, default="1"):
-                      if location is None:
-                          return default
-                      return location.attrib.get(name) or location.findtext(name) or default
-                  message = " ".join(issue.attrib.get("message", "Android lint error").splitlines())
-                  print(f"::error file={field('file', 'unknown')},line={field('line')},col={field('column')}::{message}")
+          lines = Path("/tmp/lint-debug.log").read_text(errors="replace").splitlines()
+          markers = ("error", "e: ", "failed", "failure", "what went wrong", "execution failed")
+          selected = [line for line in lines if any(marker in line.lower() for marker in markers)]
+          for line in selected[-40:]:
+              print("::error::" + " ".join(line.splitlines()))
+          if not selected:
+              for line in lines[-40:]:
+                  print("::error::" + " ".join(line.splitlines()))
           PY
           exit 1
 
