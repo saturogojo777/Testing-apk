@@ -15,7 +15,7 @@ enum class DisplayCurrency(val code: String, val locale: Locale) {
     GBP("GBP", Locale.UK),
     EUR("EUR", Locale.GERMANY),
     CAD("CAD", Locale.CANADA),
-    AUD("AUD", Locale.AUSTRALIA),
+    AUD("AUD", Locale("en", "AU")),
     PKR("PKR", Locale("en", "PK")),
     INR("INR", Locale("en", "IN")),
     JPY("JPY", Locale.JAPAN);
