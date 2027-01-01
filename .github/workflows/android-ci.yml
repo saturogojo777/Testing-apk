@@ -34,7 +34,7 @@ jobs:
           ./gradlew lintDebug --stacktrace --console=plain --no-daemon > /tmp/assetguard-lint.log 2>&1
           rc=$?
           if [ "$rc" -ne 0 ]; then
-            grep -E "Lint found|First failure|Error:|error:" /tmp/assetguard-lint.log | head -80 | while IFS= read -r line; do
+            grep -E "^e: |Lint found|First failure|Error:|error:|Exception|Caused by:|What went wrong" /tmp/assetguard-lint.log | head -100 | while IFS= read -r line; do
               echo "::error::$line"
             done
           fi
