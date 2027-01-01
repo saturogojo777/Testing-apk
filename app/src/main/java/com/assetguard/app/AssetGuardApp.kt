@@ -26,7 +26,7 @@ import com.assetguard.app.ui.screens.SettingsScreen
 import com.assetguard.app.ui.screens.SplashScreen
 import com.assetguard.app.ui.theme.AssetGuardTheme
 import com.assetguard.app.ui.theme.ThemeMode
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun AssetGuardApp(onFinish: () -> Unit) {
@@ -38,9 +38,8 @@ fun AssetGuardApp(onFinish: () -> Unit) {
     }
     var themeMode by remember { mutableStateOf(preferences.themeMode) }
     var onboardingComplete by remember { mutableStateOf(preferences.onboardingComplete) }
-    val assets by repository.assets
-        .map { assetList -> assetList as List<Asset>? }
-        .collectAsState(initial = null)
+    val assetsFlow: Flow<List<Asset>?> = repository.assets
+    val assets by assetsFlow.collectAsState(initial = null)
 
     fun completeOnboarding() {
         preferences.completeOnboarding()
