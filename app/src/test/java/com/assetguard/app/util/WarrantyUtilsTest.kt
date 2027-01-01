@@ -73,7 +73,7 @@ class WarrantyUtilsTest {
         val result = WarrantyUtils.evaluate(today, today)
 
         assertEquals(WarrantyStatus.EXPIRING_SOON, result.status)
-        assertEquals(Long.valueOf(0L), result.daysRemaining)
+        assertEquals(0L, result.daysRemaining!!)
     }
 
     @Test
@@ -96,6 +96,6 @@ class WarrantyUtilsTest {
         val result = WarrantyUtils.evaluate(LocalDate.of(2024, 2, 29), today)
 
         assertEquals(WarrantyStatus.EXPIRED, result.status)
-        assertEquals(Long.valueOf(-1L), result.daysRemaining)
+        assertEquals(-1L, result.daysRemaining!!)
     }
 }
