@@ -1,7 +1,7 @@
 # AssetGuard — Feature & Development Tracker
 
-> **Status:** Planning complete — awaiting approval (Gate G1)  
-> **Current phase:** 0 — Blueprint/docs sync (not yet approved)  
+> **Status:** G1 approved — Phase 1 implementation in progress
+> **Current phase:** 1 — Android Foundation, Theme, Room DB & CI Debug APK
 > **Last updated:** 2027-01-01
 
 **States:** Planned → Designed → Approved → In Development → Implemented → Tested → Blocked; **Deferred** means post-MVP/not currently authorized.
@@ -13,16 +13,20 @@
 ### Phase 0 — Blueprint *(this document set)*
 - Deliverables: product plan, app map, architecture, screen registry, design system, references, prototype, tracker, QA checklist.
 - Prototype: interactive web prototype previously verified; **66/66 jsdom journey checks passed** (prototype only, not native Android tests).
-- **Status:** Designed + prototype verified · **Approval:** ⏳ pending user approval (Gate G1)
-- This G1 sync changes documentation only; it does not approve native implementation.
+- **Status:** Designed + prototype verified · **Approval:** ✅ G1 approved (2027-01-01)
+- The completed G1 sync was documentation-only; its approval subsequently authorized Phase 1 native implementation only.
 
-### Phase 1 — Foundation, Room, theme & CI *(MVP: 5 screens)*
+### Phase 1 — Foundation, Room, theme & CI *(MVP: 5 documented screens + approved Dashboard shell)*
 - **Execution plan:** single `:app` module; Kotlin, Jetpack Compose, Material 3, single-activity + Navigation Compose; no XML Views.
 - Room entities/DAOs and the explicit v1 → v2 migration test path.
 - Theme tokens (light/dark), typography, shape, Compose components.
-- **GitHub Actions CI is the authoritative Android build/test runner**, producing a debug APK and running tests. Do not assume a local Android SDK/emulator exists in Arena; no workflow or native build is created by this docs pass.
-- Foundation screens only: `S-SPL-01`, two skippable intro slides `S-ONB-01/02`, `S-SET-01`, `S-SET-05`. No Categories, Barcode/QR, or Currency & Units feature screen is in Phase 1.
-- **Depends on:** G1 approval. **Status:** Planned
+- **GitHub Actions CI is the authoritative Android build/test runner**, producing a debug APK and running tests. Arena has no Android SDK/emulator; local compilation and device tests are not claimed.
+- **Screen reconciliation:** the user approved implementing the five documented foundation screens (`S-SPL-01`, `S-ONB-01/02`, `S-SET-01`, `S-SET-05`) **plus the explicitly requested `S-HOME-01` Dashboard shell**. This is six implemented routes; the audited 5/9/5/8 phase inventory remains unchanged because full Dashboard/assets functionality stays in Phase 2.
+- Foundation screens only: no Categories, Barcode/QR, Currency & Units feature screen, CameraX, OCR, Backup, PDF export, or permission wall is implemented in Phase 1.
+- **Code Written:** ✅ Phase 1 source, Gradle wrapper/catalog, Room layer, Compose UI, unit tests, migration scaffold, and CI workflow are in commit `d03f981`.
+- **CI Compiled:** ⏳ pending — the `Android CI` workflow must complete `lintDebug`, `testDebugUnitTest`, Android-test compilation, and `assembleDebug` before this is marked complete.
+- **Device Tested:** ⏳ not run — no emulator/device result exists yet.
+- **Depends on:** G1 approval (approved). **Status:** In Development — stop after Phase 1 review/device test.
 
 ### Phase 2 — Assets core, Categories & formatting *(MVP: 9 screens)*
 - `S-HOME-01`, `S-AST-01` list, `S-AST-02` passport, `S-AST-03` add, `S-AST-06` edit, `D-02` delete.
@@ -54,7 +58,7 @@
 
 ### Phase 6 — Polish & QA
 - Accessibility audit, low-end performance/OOM safety, both themes, edge cases, CI/device test suite, docs.
-- Applies to the released MVP and to any separately approved post-MVP scope; it is not an authorization to start native code now.
+- Applies to the released MVP and to any separately approved post-MVP scope; it does not authorize Phase 2–4 implementation before Phase 1 review.
 - **Depends on:** the relevant released phase. **Status:** Planned
 
 ### v1.0 scope boundary
@@ -67,9 +71,9 @@
 
 | ID | Feature | Screens | State | Phase | Dependencies | Notes |
 |---|---|---|---|---|---|---|
-| F01 | App shell & navigation | `S-HOME-01`, bottom nav | Planned | 1 | G1 | 5 tabs + centre Add; Compose only |
-| F02 | Theme system (light/dark) | all | Planned | 1 | G1 | fixed brand palette; container tokens included |
-| F03 | Room data layer | — | Planned | 1 | G1 | Asset/Document/Reminder/Event/Category + v1→v2 test |
+| F01 | App shell & navigation | `S-HOME-01`, bottom nav | Code Written | 1 (shell; full dashboard Phase 2) | G1 | 5-item nav + centre Add; later destinations labelled by phase |
+| F02 | Theme system (light/dark) | all | Code Written | 1 | G1 | fixed brand palette; container tokens included |
+| F03 | Room data layer | — | Code Written | 1 | G1 | Asset/Document/Reminder/Event/Category + v1 verification/v1→v2 scaffold |
 | F04 | Asset CRUD | `S-AST-01/02/03/06`, `D-02` | Planned | 2 | F01,F03 | validation + draft retention |
 | F05 | Search / sort / filter | `S-SRCH-01/02`, `D-06/07` | Planned | 2 | F04 | full-text-ish matching |
 | F06 | Receipt camera capture | `S-AST-04` | Planned | 3 | F04 | CameraX; contextual permission handling |
@@ -80,8 +84,8 @@
 | F11 | Basic receipt/passport export | `S-AST-10`, `D-05` | Planned | 4 | F04,F08,F09 | basic PDF + JSON/CSV + share; Full Claim Packets post-MVP |
 | F12 | Backup & restore | `S-SET-02/03`, `D-13` | Planned | 4 | F03 | SAF, ZIP/JSON manifest, SHA-256, idempotent restore |
 | F13 | Privacy / app lock | `S-SET-04`, `S-SEC-01` | Deferred | Post-MVP | separate approval | biometric/PIN; no onboarding setup wall |
-| F14 | Settings hub | `S-SET-01/02/03/05/06/07` | Planned | 1,2,4 | F01 | MVP rows only; deferred rows hidden until approved |
-| F15 | Onboarding | `S-ONB-01/02` | Planned | 1 | G1 | two lightweight skippable intro slides; no permissions |
+| F14 | Settings hub | `S-SET-01/02/03/05/06/07` | Code Written (Phase 1 rows) | 1,2,4 | F01 | Appearance works; later rows lead to explicit phase notices |
+| F15 | Onboarding | `S-ONB-01/02` | Code Written | 1 | G1 | two lightweight skippable intro slides; no permissions |
 | F16 | Accessibility & perf pass | all | Planned | 6 | relevant released phase | AA contrast, TalkBack, low-end OOM safety |
 | F17 | Custom Categories CRUD | `S-AST-11` | Planned | 2 | F03,F04 | create/rename; safe delete reassigns assets to Uncategorized |
 | F18 | Home widgets | — | Deferred | Future | F04 | recommended |
@@ -103,6 +107,8 @@
 | — Deferred / Post-MVP screens | **5** | `S-SEC-01`, `S-SET-04`, `S-SET-08`, `S-SET-09`, `S-SET-10` |
 | — Retired onboarding IDs | **3** | `S-ONB-03`, `S-ONB-04`, `S-ONB-05` |
 | **Audited total** | **35** | plus 14 dialogs/bottom sheets/system surfaces |
+
+**Implementation reconciliation (2027-01-01):** the six-route Phase 1 implementation described above is an approved early inclusion of the `S-HOME-01` shell. It does not renumber the audited screen inventory or authorize Phase 2 asset CRUD/search/categories/formatting.
 
 The original 34-screen inventory gained `S-AST-12`; `S-AST-11` moved from Deferred to MVP Phase 2. The three `S-ONB-03/04/05` IDs are retained only to reconcile the original audit inventory. They are retired from MVP onboarding and have no first-run route.
 
@@ -140,7 +146,8 @@ post-MVP capabilities, not dependencies of the MVP critical path.
 
 | Date | Gate | Decision | By |
 |---|---|---|---|
-| 2027-01-01 | G1 | ⏳ Pending — docs-only MVP sync; no native authorization | — |
+| 2027-01-01 | G1 | ✅ Approved — docs-only MVP sync; Phase 1 native implementation authorized only | User |
+| 2027-01-01 | Phase 1 | Code written; CI compilation and device test remain pending | Arena / User review pending |
 
 ---
 
@@ -154,6 +161,7 @@ post-MVP capabilities, not dependencies of the MVP critical path.
 | B04 | Reference images have known defects; nine image references remain pending | Low | Ignore logged defects; `S-AST-11`/`S-AST-12` are text-spec only; no placeholders or fabricated PNGs |
 | B05 | WorkManager/OS battery delay can move reminder delivery | Medium | Test the documented non-exact daily window; never assert an exact alarm |
 | B06 | Barcode false lookup or duplicate scans | Medium | Offline-only decode; only serialNumber/sku/model; duplicate debounce; no online product DB or auto-warranty claim |
+| B07 | Arena has no Android SDK/emulator and CI evidence is not yet complete | High for release claims | Use GitHub Actions for compile/unit/APK evidence; require explicit emulator/device review before Phase 2 |
 
 ---
 

@@ -1,6 +1,6 @@
 # AssetGuard — UI Reference Registry
 
-> **Status:** Proposed (awaiting approval) · **Version:** 1.0-draft
+> **Status:** G1 approved · visual references remain directional · **Version:** 1.0-draft
 > Every generated image maps to a screen ID in `SCREEN_REGISTRY.md`; light and dark references may share a screen ID.
 
 **Generation note (2027-01-01):** 8 of 17 references exist. Nine references remain pending: `07-product-passport`, `10-reminders`, `11-claim-export`, `12-settings`, `13-dashboard-dark`, `14-search`, `15-filters`, `16-backup`, and `17-restore`. Their prompts are preserved below. This docs-only cleanup generated no images; `S-AST-11` and `S-AST-12` are text-spec only and are not counted as image references. No reference is treated as an approved implementation spec — they are visual direction only.

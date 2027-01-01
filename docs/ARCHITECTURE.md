@@ -1,7 +1,7 @@
 # AssetGuard — Native Architecture
 
-> **Status:** Proposed for Gate G1 · **Version:** 1.1-draft  
-> **Scope:** documentation decision record only. No native Kotlin/Android implementation has started.
+> **Status:** G1 approved · Phase 1 implementation in progress · CI/device evidence pending
+> **Scope:** native Phase 1 implementation plus the architecture decision record.
 
 ## 1. Locked application stack
 
@@ -21,7 +21,7 @@ The initial logical aggregate uses `Asset`, `Document`, `Reminder`, `Event`, and
 
 ### Schema versions and the v1 → v2 test path
 
-The database starts at schema version 1 in Phase 1. The first upgrade must use an explicit `Migration(1, 2)` and must not use destructive fallback for user data. The actual SQL delta for v2 is recorded with the Phase 1 schema before implementation.
+The database starts at schema version 1 in Phase 1. The first upgrade must use an explicit `Migration(1, 2)` and must not use destructive fallback for user data. The actual SQL delta for v2 must be recorded with the Phase 1 schema before any v2 implementation; no v2 migration is claimed in Phase 1.
 
 The migration test path is:
 
@@ -73,7 +73,7 @@ A backup is a **ZIP containing a JSON manifest and referenced payload files**. T
 - **`minSdk 26` (Android 8.0+)** and **`targetSdk 36`** are locked for the v1.0 blueprint baseline.
 - Use a **single `:app` module** for the Android project.
 - **GitHub Actions CI is the authoritative Android build/test runner.** The Phase 1 execution plan is a single `:app` module + Room + Compose + a GitHub Actions **debug APK** build/test run.
-- Arena is a documentation workspace: do not assume a local Android SDK or emulator exists. CI must provide the Android build/test environment; this docs-only pass does not create a workflow or run a native build.
+- Arena has no Android SDK or emulator: do not assume a local Android build or device test exists. The Phase 1 `Android CI` workflow provides the authoritative Android build/test environment; CI and device evidence remain separately tracked.
 
 ## 8. v1.0 monetization and scope boundary
 
@@ -83,4 +83,4 @@ A backup is a **ZIP containing a JSON manifest and referenced payload files**. T
 
 ## 9. G1 boundary
 
-This document locks architecture decisions for review only. It does not approve G1, authorize native implementation, or replace device tests. Native code and native QA remain pending explicit approval and phase sign-off.
+G1 is approved and authorizes Phase 1 native implementation only. Phase 2–4 remain unauthorized until explicit Phase 1 review/device sign-off; CI compilation and device tests are not replaced by this document.

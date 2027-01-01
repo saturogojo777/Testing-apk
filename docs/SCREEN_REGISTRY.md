@@ -1,6 +1,6 @@
 # AssetGuard — Screen Registry
 
-> **Status:** Proposed (awaiting Gate G1 approval) · **Version:** 1.1-draft  
+> **Status:** G1 approved · Phase 1 code written · CI/device QA pending · **Version:** 1.1-draft
 > **Inventory:** 35 audited full-screen IDs (27 MVP + 8 non-MVP: 5 deferred/post-MVP + 3 retired onboarding IDs) + 14 dialogs/bottom sheets/system surfaces.  
 > **Phase counts:** MVP Phase 1 = 5; Phase 2 = 9; Phase 3 = 5; Phase 4 = 8.  
 > Deferred IDs are retained for traceability and are not MVP routes; three former onboarding setup IDs are retired from first run. Every active entry lists purpose, entry points, components, actions and destinations, back behavior, data, states, related screens, and acceptance criteria.
@@ -14,6 +14,8 @@
 - **Data rule:** a screen never silently discards a dirty form, selected document, query, or filter. Validation errors stay inline and focus the first invalid field.
 
 ---
+
+**Phase 1 implementation note (2027-01-01):** `S-SPL-01`, `S-ONB-01/02`, `S-SET-01`, and `S-SET-05` are implemented, along with the explicitly approved `S-HOME-01` Dashboard shell. The shell is an early implementation exception; the full Dashboard/assets feature set remains Phase 2. Phase 2–4 destinations are explicit “Coming in Phase X” notices, not simulated functionality.
 
 ## Group A — System & Onboarding
 

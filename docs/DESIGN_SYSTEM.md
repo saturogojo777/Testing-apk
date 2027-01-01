@@ -1,6 +1,6 @@
 # AssetGuard — Design System
 
-> **Status:** Proposed (awaiting approval) · **Version:** 1.0-draft
+> **Status:** G1 approved · Phase 1 native tokens implemented · device/theme QA pending · **Version:** 1.0-draft
 > Applies to the interactive web prototype and the native Android implementation.
 
 ---

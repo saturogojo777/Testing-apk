@@ -1,9 +1,19 @@
 # AssetGuard — QA Checklist
 
-> **Status:** Blueprint prototype verified · native QA pending · **Version:** 1.0-draft
+> **Status:** Phase 1 code written · CI compilation pending · device QA pending · **Version:** 1.0-draft
 > Used per phase and at final release. A feature is not "done" until every applicable row passes.
 >
 > **Prototype verification (2027-01-01):** `prototype/test/smoke.test.js` passed **66/66** jsdom journey checks. This covers prototype navigation and simulated data flows only; it does not verify CameraX, ML Kit OCR, Room, WorkManager, native exports, biometrics, or device accessibility. Prototype issues found and fixed include stale overlay timers, dead placeholder actions, missing undo, incomplete delete confirmation, and OCR-to-form state loss.
+
+### Phase 1 evidence (2027-01-01)
+
+| Check | Status | Evidence / limitation |
+|---|---|---|
+| **Code Written** | ✅ Complete in `d03f981` | Single `:app` Kotlin/Compose project, theme/components, six-route shell, Room layer, warranty utilities/tests, migration scaffold, and CI workflow. |
+| **CI Compiled** | ⏳ Pending | `Android CI` must pass `lintDebug`, `testDebugUnitTest`, Android-test compilation, and `assembleDebug`; no successful CI result is claimed yet. |
+| **Device Tested** | ⏳ Not run | Arena has no Android SDK/emulator. No install, launch, navigation, theme-persistence, or migration-device result is claimed. |
+| JVM unit tests | 8 written; not run locally | Month/year/leap-year and warranty boundary cases are in `WarrantyUtilsTest.kt`; authoritative execution is pending CI. |
+| Instrumentation migration test | Scaffold written; not run | v1 creation/validation scaffold is present; it requires an Android device/emulator and is not a device-test result. |
 
 ---
 
@@ -114,7 +124,7 @@
 | Phase | Tests run | Pass | Fail | Notes |
 |---|---:|---:|---:|---|
 | 0 — prototype | 66 jsdom journey checks | 66 | 0 | Simulated web flows only; native tests pending |
-| 1 | — | — | — | pending |
+| 1 | 8 JVM unit tests written; CI and device runs pending | — | — | Code written only; no native test pass claimed |
 | 2 | — | — | — | pending |
 | 3 | — | — | — | pending |
 | 4 | — | — | — | pending |

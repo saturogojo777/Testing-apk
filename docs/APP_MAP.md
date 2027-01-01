@@ -1,6 +1,6 @@
 # AssetGuard — Application Map & Navigation Architecture
 
-> **Status:** Proposed (awaiting approval)  
+> **Status:** G1 approved · Phase 1 implementation in progress
 > **Version:** 1.2-draft  
 > **Last updated:** 2027-01-01  
 > **Owner:** Product / UX / Android
@@ -86,6 +86,8 @@ The original 34-screen audit inventory is now **35 full-screen IDs** after addin
 | — Deferred / Post-MVP screens | App Lock, Privacy/Security, Data Management, About, Help & Feedback | **5** | `S-SEC-01`, `S-SET-04`, `S-SET-08`, `S-SET-09`, `S-SET-10` |
 | — Retired onboarding IDs | Former lock setup, backup preference, and completion; no first-run route | **3** | `S-ONB-03`, `S-ONB-04`, `S-ONB-05` |
 | **Audited total** |  | **35** | plus 14 dialogs/bottom sheets/system surfaces |
+
+**Phase 1 implementation reconciliation (2027-01-01):** the user approved six implemented routes: the five foundation screens above plus the `S-HOME-01` Dashboard shell requested for Phase 1. The audited phase counts remain 5/9/5/8; the full Dashboard, asset list, CRUD, search, and related features remain Phase 2. Later destinations in the shell are labelled “Coming in Phase X” and contain no simulated data.
 
 **Onboarding resolution:** only `S-ONB-01` and `S-ONB-02` are MVP intro slides. `S-ONB-03` (former lock setup), `S-ONB-04` (former backup preference), and `S-ONB-05` (former completion) are removed from MVP onboarding and are not routed from first run. Backup lives in Settings; app lock is post-MVP `S-SEC-01`; completion is handled by the second intro slide.
 
@@ -206,4 +208,4 @@ Persistence: **Room** (SQLite). Images/documents use app-private storage after d
 | G2 | Phase plan approval (MVP Phases 1–4) | Phase 1 code |
 | G3 | Post-phase QA sign-off per module | Next phase |
 
-**Next step:** this docs-only sync is complete; wait for explicit G1 sign-off before any native Android implementation.
+**Next step:** G1 is approved and the six-route Phase 1 implementation is code-written. Wait for CI review and explicit device test/sign-off before starting Phase 2.
