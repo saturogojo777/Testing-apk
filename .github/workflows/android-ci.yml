@@ -31,13 +31,12 @@ jobs:
       - name: lintDebug
         run: |
           set +e
-          ./gradlew lintDebug --stacktrace --console=plain > /tmp/assetguard-lint.log 2>&1
+          ./gradlew lintDebug --stacktrace --console=plain --no-daemon > /tmp/assetguard-lint.log 2>&1
           rc=$?
           if [ "$rc" -ne 0 ]; then
-            grep -E "error:|FAILURE:|Exception|error|Error" /tmp/assetguard-lint.log | head -100 | while IFS= read -r line; do
+            grep -E "^e: |\\.kt:[0-9]+|error:|Compilation error|FAILURE:" /tmp/assetguard-lint.log | head -100 | while IFS= read -r line; do
               echo "::error::$line"
             done
-            tail -100 /tmp/assetguard-lint.log
           fi
           exit "$rc"
 
