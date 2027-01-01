@@ -34,7 +34,7 @@ jobs:
           ./gradlew lintDebug --stacktrace > /tmp/lintDebug.log 2>&1
           status=$?
           if [ "$status" -ne 0 ]; then
-            grep -E '(^e:|error:|FAILURE:|What went wrong|Caused by:|Execution failed|Exception)' /tmp/lintDebug.log | tail -40 | while IFS= read -r line; do
+            grep -Ei '(^e:|error|failure|what went wrong|caused by|execution failed|exception)' /tmp/lintDebug.log | tail -60 | while IFS= read -r line; do
               echo "::error::$line"
             done
             exit "$status"
