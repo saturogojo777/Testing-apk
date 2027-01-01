@@ -1,3 +1,5 @@
+@file:OptIn(androidx.camera.core.ExperimentalGetImage::class)
+
 package com.assetguard.app.ui.screens
 
 import android.Manifest
