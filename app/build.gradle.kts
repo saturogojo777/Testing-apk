@@ -14,8 +14,8 @@ android {
         applicationId = "com.assetguard.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0-phase4"
+        versionCode = 3
+        versionName = "1.0-phase5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -42,7 +42,17 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Phase 5 release hardening: R8 minification + resource shrinking.
+            // Rules live in proguard-rules.pro (Room, ML Kit, CameraX,
+            // WorkManager are reflection/JNI heavy). The release build is
+            // left unsigned in the repo — Play App Signing signs the
+            // uploaded AAB with the upload key (docs/PLAY_STORE_CHECKLIST.md).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 
