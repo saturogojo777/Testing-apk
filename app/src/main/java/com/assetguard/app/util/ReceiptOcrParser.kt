@@ -82,7 +82,7 @@ class ReceiptOcrParser {
             }
             for (format in formats) {
                 val parsed = parseNumericDate(normalized, format) ?: continue
-                return DateTimeFormatter.ofPattern(dateFormat.pattern).format(parsed)
+                return DateTimeFormatter.ofPattern(activeFormat.pattern).format(parsed)
             }
         }
         return ""
