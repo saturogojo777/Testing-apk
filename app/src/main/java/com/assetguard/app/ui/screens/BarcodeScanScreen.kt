@@ -1,5 +1,3 @@
-@file:OptIn(androidx.camera.core.ExperimentalGetImage::class)
-
 package com.assetguard.app.ui.screens
 
 import android.Manifest
@@ -47,6 +45,11 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.io.IOException
+
+@androidx.annotation.OptIn(
+    markerClass = [androidx.camera.core.ExperimentalGetImage::class]
+)
+private fun readMediaImage(proxy: androidx.camera.core.ImageProxy) = proxy.image
 
 @Composable
 fun BarcodeScanScreen(
@@ -100,7 +103,7 @@ fun BarcodeScanScreen(
                 var lastValue = ""
                 var completed = false
                 analysis.setAnalyzer(ContextCompat.getMainExecutor(context)) { proxy ->
-                    val mediaImage = proxy.image
+                    val mediaImage = readMediaImage(proxy)
                     if (mediaImage == null || completed) {
                         proxy.close()
                         return@setAnalyzer
