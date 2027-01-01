@@ -81,7 +81,7 @@ fun BottomNavigationShell(
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 NavigationBarItem(
-                    selected = false,
+                    selected = selectedRoute == Routes.REMINDERS,
                     onClick = onReminders,
                     icon = {
                         Icon(Icons.Filled.Notifications, contentDescription = "Reminders")
@@ -174,7 +174,7 @@ private fun AddOptionsSheet(
             onClick = { onOptionSelected(3, "barcode") }
         )
         AddOptionButton(
-            label = "Restore backup — Coming in Phase 4",
+            label = "Restore backup",
             onClick = { onOptionSelected(4, "backup") }
         )
         TextButton(

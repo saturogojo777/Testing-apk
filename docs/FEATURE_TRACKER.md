@@ -1,7 +1,7 @@
 # AssetGuard — Feature & Development Tracker
 
-> **Status:** Phase 1 merged and device QA passed; Phase 2 merged — device QA pending; Phase 3 code written / CI compiled — Phase 3 device QA pending
-> **Current phase:** 3 — Capture, OCR, Barcode/QR & documents
+> **Status:** Phase 1 merged and device QA passed; Phase 2 merged — device QA pending; Phase 3 merged — device QA pending; Phase 4 code written (PR #4, open/unmerged) — CI compiled, device QA pending
+> **Current phase:** 4 — Warranty, basic export, reminders & local backup
 > **Last updated:** 2027-01-01
 
 **States:** Planned → Designed → Approved → In Development → Implemented → Tested → Blocked; **Deferred** means post-MVP/not currently authorized.
@@ -54,7 +54,10 @@
 - **Maintenance & Service Records and Full Claim Packets are post-MVP**, including the full claim-template flow `D-11`; basic Notes/Timeline events remain MVP.
 - `S-RMD-01/02/03` basic reminders/rules + WorkManager daily local check; Android 13+ `POST_NOTIFICATIONS` is contextual; no exact alarms.
 - `S-SET-02/03` SAF ZIP/JSON manifest backup/restore with SHA-256 checksums and idempotent restore; `S-SET-06` notification settings.
-- **Depends on:** Phase 3. **Status:** Planned
+- **Code Written:** ✅ Phase 4 reminders (Room schedule + daily WorkManager worker + contextual permission), SAF backup/restore, PDF/JSON/CSV export, warranty screen, and JVM tests are implemented on PR #4 (open, unmerged). Room schema stays v1 — no migration in this phase (see `ARCHITECTURE.md` §10). Queued fixes also landed: `DocumentStore` UUID suffix, split CI `release` job + always-on diagnostics, optional Secrets-based fixed debug keystore (`docs/CI_AND_RELEASE.md`).
+- **CI Compiled:** ✅ PR #4 push run `53147582813` and PR run `53147587413` passed `lintDebug`, `testDebugUnitTest` (65 JVM tests), Android-test Kotlin compilation, `assembleDebug`, artifact upload, and the separate `release` job (APK 83,658,509 bytes, SHA-256 `a576051e…b3596` at code commit `1f21511`).
+- **Device Tested:** ⏳ pending the user's real-phone Phase 4 audit; no Phase 4 device result is claimed.
+- **Depends on:** Phase 3. **Status:** Code Written — stop after PR #4 CI and the user real-phone audit.
 
 ### Phase 5 — Deferred / post-MVP settings & security *(not MVP)*
 - Five post-MVP screen IDs: `S-SEC-01`, `S-SET-04`, `S-SET-08`, `S-SET-09`, `S-SET-10`.
@@ -85,12 +88,12 @@
 | F06 | Receipt camera capture | `S-AST-04` | Code Written | 3 | F04 | CameraX; contextual permission handling; device audit pending |
 | F07 | OCR extraction + review | `S-AST-05` | Code Written | 3 | F06 | bundled ML Kit Latin; every field editable incl. Warranty End Date; device audit pending |
 | F08 | Document manager | `S-AST-07/08`, `D-09` | Code Written | 3 | F04 | camera/gallery/file; compressed images + thumbnails; device audit pending |
-| F09 | Warranty tracking | `S-AST-09` | Planned | 4 | F04 | basic coverage/days-remaining math; service records post-MVP |
-| F10 | Reminders + notifications | `S-RMD-01/02/03` | Planned | 4 | F09 | non-exact daily WorkManager check; no exact alarms |
-| F11 | Basic receipt/passport export | `S-AST-10`, `D-05` | Planned | 4 | F04,F08,F09 | basic PDF + JSON/CSV + share; Full Claim Packets post-MVP |
-| F12 | Backup & restore | `S-SET-02/03`, `D-13` | Planned | 4 | F03 | SAF, ZIP/JSON manifest, SHA-256, idempotent restore |
+| F09 | Warranty tracking | `S-AST-09` | Code Written | 4 | F04 | basic coverage/days-remaining math; service records post-MVP; device audit pending |
+| F10 | Reminders + notifications | `S-RMD-01/02/03`, `S-SET-06` | Code Written | 4 | F09 | non-exact daily WorkManager check; contextual POST_NOTIFICATIONS; FLAG_IMMUTABLE intents; device audit pending |
+| F11 | Basic receipt/passport export | `S-AST-10`, `D-05` | Code Written | 4 | F04,F08,F09 | framework PdfDocument PDF (receipt image when attached) + JSON/CSV via SAF; Full Claim Packets post-MVP; device audit pending |
+| F12 | Backup & restore | `S-SET-02/03`, `D-13` | Code Written | 4 | F03 | SAF ZIP + manifest.json/manifest.sha256/data.json, SHA-256 verified before any DB write, stable-id idempotent restore; device audit pending |
 | F13 | Privacy / app lock | `S-SET-04`, `S-SEC-01` | Deferred | Post-MVP | separate approval | biometric/PIN; no onboarding setup wall |
-| F14 | Settings hub | `S-SET-01/02/03/05/06/07` | Code Written (Phase 1 rows) | 1,2,4 | F01 | Appearance works; later rows lead to explicit phase notices |
+| F14 | Settings hub | `S-SET-01/02/03/05/06/07` | Code Written | 1,2,4 | F01 | All MVP rows navigate to real screens (Phase 4 completes Backup/Notifications) |
 | F15 | Onboarding | `S-ONB-01/02` | Code Written | 1 | G1 | two lightweight skippable intro slides; no permissions |
 | F16 | Accessibility & perf pass | all | Planned | 6 | relevant released phase | AA contrast, TalkBack, low-end OOM safety |
 | F17 | Custom Categories CRUD | `S-AST-11` | Code Written | 2 | F03,F04 | create/rename; safe delete reassigns assets to Uncategorized; device audit pending |
@@ -156,6 +159,7 @@ post-MVP capabilities, not dependencies of the MVP critical path.
 | 2027-01-01 | Phase 1 | ✅ Merged as `55f1346`; user real-device QA passed | User |
 | 2027-01-01 | Phase 2 | ✅ Merged as `f6495704`; code written and CI compiled at `fc006c6`; real-device audit pending | Arena / User review pending |
 | 2027-01-01 | Phase 3 | Code written at `baf96c5`; CI compiled in runs `53126567545`/`53126573062`; real-device audit pending | Arena / User review pending |
+| 2027-01-01 | Phase 4 | Code written on PR #4 (open/unmerged); CI compiled run recorded in QA checklist; real-device audit pending | Arena / User review pending |
 
 ---
 

@@ -2,8 +2,11 @@ package com.assetguard.app
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,27 +14,36 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.assetguard.app.data.backup.BackupInspection
+import com.assetguard.app.data.backup.BackupService
 import com.assetguard.app.data.local.AppPreferences
 import com.assetguard.app.data.local.Asset
 import com.assetguard.app.data.local.AssetGuardDatabase
@@ -42,12 +54,17 @@ import com.assetguard.app.data.local.DocumentStore
 import com.assetguard.app.data.local.LocalAssetGuardRepository
 import com.assetguard.app.data.local.ReceiptCapture
 import com.assetguard.app.data.local.ReceiptDraft
+import com.assetguard.app.data.local.Reminder
 import com.assetguard.app.navigation.Routes
+import com.assetguard.app.notifications.ReminderNotifications
+import com.assetguard.app.notifications.ReminderScheduler
+import com.assetguard.app.ui.common.openAppSettings
 import com.assetguard.app.ui.screens.AppearanceScreen
 import com.assetguard.app.ui.screens.AssetFormScreen
 import com.assetguard.app.ui.screens.AssetListScreen
 import com.assetguard.app.ui.screens.AssetPassportScreen
 import com.assetguard.app.ui.screens.AssetSearchScreen
+import com.assetguard.app.ui.screens.BackupScreen
 import com.assetguard.app.ui.screens.BarcodeScanScreen
 import com.assetguard.app.ui.screens.CategoriesScreen
 import com.assetguard.app.ui.screens.ComingSoonScreen
@@ -55,19 +72,36 @@ import com.assetguard.app.ui.screens.CurrencyScreen
 import com.assetguard.app.ui.screens.DashboardScreen
 import com.assetguard.app.ui.screens.DocumentViewerScreen
 import com.assetguard.app.ui.screens.DocumentsScreen
+import com.assetguard.app.ui.screens.ExportScreen
+import com.assetguard.app.ui.screens.NotificationsScreen
 import com.assetguard.app.ui.screens.OnboardingScreen
 import com.assetguard.app.ui.screens.ReceiptCaptureScreen
 import com.assetguard.app.ui.screens.ReceiptReviewScreen
+import com.assetguard.app.ui.screens.ReminderDetailScreen
+import com.assetguard.app.ui.screens.ReminderRulesScreen
+import com.assetguard.app.ui.screens.RemindersScreen
+import com.assetguard.app.ui.screens.RestoreScreen
 import com.assetguard.app.ui.screens.SettingsScreen
 import com.assetguard.app.ui.screens.SplashScreen
+import com.assetguard.app.ui.screens.WarrantyScreen
 import com.assetguard.app.ui.theme.AssetGuardTheme
 import com.assetguard.app.ui.theme.ThemeMode
+import com.assetguard.app.util.BackupException
+import com.assetguard.app.util.FormatUtils
+import com.assetguard.app.util.ReminderEngine
+import com.assetguard.app.util.ReminderSettings
+import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
-fun AssetGuardApp(onFinish: () -> Unit) {
+fun AssetGuardApp(
+    onFinish: () -> Unit,
+    pendingAssetId: Long? = null,
+    onPendingAssetConsumed: () -> Unit = {}
+) {
     val context = LocalContext.current
     val preferences = remember { AppPreferences(context) }
     val navController = rememberNavController()
@@ -87,10 +121,33 @@ fun AssetGuardApp(onFinish: () -> Unit) {
     var receiptOrigin by remember { mutableStateOf("global") }
     var receiptAssetId by remember { mutableStateOf(0L) }
     val documentStore = remember { DocumentStore(context) }
+    val backupService = remember(repository, documentStore) {
+        BackupService(context, documentStore, repository)
+    }
+    var reminderSettings by remember { mutableStateOf(preferences.reminderSettings) }
+    var notificationsAllowed by remember {
+        mutableStateOf(ReminderNotifications.areNotificationsAllowed(context))
+    }
+    var notificationDenied by remember { mutableStateOf(false) }
+    var lastBackupAt by remember { mutableStateOf(preferences.lastBackupAtEpochMillis) }
+    var backupBusy by remember { mutableStateOf(false) }
+    var backupMessage by remember { mutableStateOf<String?>(null) }
+    var restoreInspection by remember { mutableStateOf<BackupInspection?>(null) }
+    var restoreBusy by remember { mutableStateOf(false) }
+    var restoreMessage by remember { mutableStateOf<String?>(null) }
+    var restoreError by remember { mutableStateOf<String?>(null) }
+    val currentRestoreInspection by rememberUpdatedState(restoreInspection)
+    DisposableEffect(Unit) {
+        onDispose { currentRestoreInspection?.cleanup() }
+    }
     val assetsFlow: Flow<List<Asset>?> = repository.assets
     val assets by assetsFlow.collectAsState(initial = null)
     val categoriesFlow: Flow<List<Category>?> = repository.categories
     val categories by categoriesFlow.collectAsState(initial = null)
+    val allRemindersFlow: Flow<List<Reminder>?> = repository.allReminders
+    val allReminders by allRemindersFlow.collectAsState(initial = null)
+    val allDocumentsFlow: Flow<List<Document>?> = repository.allDocuments
+    val allDocuments by allDocumentsFlow.collectAsState(initial = null)
     val systemDarkTheme = isSystemInDarkTheme()
     val darkTheme = when (themeMode) {
         ThemeMode.LIGHT -> false
@@ -110,11 +167,70 @@ fun AssetGuardApp(onFinish: () -> Unit) {
         }
     }
 
+    fun syncReminderSchedule() {
+        coroutineScope.launch {
+            repository.syncAutoReminders(reminderSettings, LocalDate.now())
+            ReminderScheduler.scheduleDaily(context)
+        }
+    }
+
+    fun applyReminderSettings(newSettings: ReminderSettings) {
+        preferences.reminderSettings = newSettings
+        reminderSettings = newSettings
+        coroutineScope.launch {
+            repository.syncAutoReminders(newSettings, LocalDate.now())
+            ReminderScheduler.scheduleDaily(context)
+        }
+    }
+
+    // Contextual only: this launcher is invoked from explicit Enable buttons
+    // in Reminders / Reminder rules / Notifications, never on cold start.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationsAllowed = ReminderNotifications.areNotificationsAllowed(context)
+        notificationDenied = !granted
+        if (granted) syncReminderSchedule()
+    }
+
+    fun requestNotificationPermission() {
+        notificationPermissionLauncher.launch(
+            ReminderNotifications.POST_NOTIFICATIONS_PERMISSION
+        )
+    }
+
+    fun refreshNotificationPermissionState() {
+        notificationsAllowed = ReminderNotifications.areNotificationsAllowed(context)
+        if (notificationsAllowed) notificationDenied = false
+    }
+
+    var currentRoute by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(navController) {
+        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+            currentRoute = destination.route
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
+    LaunchedEffect(pendingAssetId, currentRoute) {
+        val assetId = pendingAssetId
+        val route = currentRoute
+        if (assetId != null && assetId > 0L &&
+            (route == Routes.DASHBOARD || route == Routes.ASSETS ||
+                route == Routes.REMINDERS || route == Routes.SETTINGS)
+        ) {
+            navController.navigate(Routes.assetDetail(assetId)) {
+                launchSingleTop = true
+            }
+            onPendingAssetConsumed()
+        }
+    }
+
     fun navigateTab(route: String) {
         val currentRoute = navController.currentDestination?.route
         if (currentRoute == route) return
         if (currentRoute == Routes.DASHBOARD || currentRoute == Routes.SETTINGS ||
-            currentRoute == Routes.ASSETS
+            currentRoute == Routes.ASSETS || currentRoute == Routes.REMINDERS
         ) {
             navController.popBackStack()
         }
@@ -220,6 +336,7 @@ fun AssetGuardApp(onFinish: () -> Unit) {
             phase == 2 && key == "add" -> openAddAsset()
             phase == 3 && key == "scan_receipt" -> openReceiptCapture("global")
             phase == 3 && key == "barcode" -> openBarcodeScanner("global")
+            phase == 4 && key == "backup" -> navController.navigate(Routes.RESTORE)
             else -> openComingSoon(phase, key)
         }
     }
@@ -227,6 +344,8 @@ fun AssetGuardApp(onFinish: () -> Unit) {
     fun saveNewAsset(asset: Asset) {
         coroutineScope.launch {
             repository.insertAsset(asset)
+            repository.syncAutoReminders(reminderSettings, LocalDate.now())
+            ReminderScheduler.scheduleDaily(context)
             navController.popBackStack()
         }
     }
@@ -234,7 +353,139 @@ fun AssetGuardApp(onFinish: () -> Unit) {
     fun saveEditedAsset(asset: Asset) {
         coroutineScope.launch {
             repository.updateAsset(asset)
+            repository.syncAutoReminders(reminderSettings, LocalDate.now())
+            ReminderScheduler.scheduleDaily(context)
             navController.popBackStack()
+        }
+    }
+
+    fun saveNewReminder(reminder: Reminder) {
+        coroutineScope.launch {
+            repository.insertReminder(reminder)
+            ReminderScheduler.scheduleDaily(context)
+            navController.popBackStack()
+            snackbarHostState.showSnackbar("Reminder saved")
+        }
+    }
+
+    fun saveExistingReminder(reminder: Reminder) {
+        coroutineScope.launch {
+            repository.updateReminder(reminder)
+            navController.popBackStack()
+            snackbarHostState.showSnackbar("Reminder updated")
+        }
+    }
+
+    fun markReminderDone(reminder: Reminder) {
+        coroutineScope.launch {
+            repository.updateReminder(
+                reminder.copy(
+                    status = ReminderEngine.STATUS_DONE,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+            navController.popBackStack()
+            snackbarHostState.showSnackbar("Reminder marked done")
+        }
+    }
+
+    fun snoozeReminder(reminder: Reminder) {
+        coroutineScope.launch {
+            val snoozedDate = FormatUtils.fromEpoch(reminder.dueAt)?.plusDays(7)
+            val snoozedAt = snoozedDate?.let { FormatUtils.toEpoch(it) }
+                ?: (reminder.dueAt + 7L * 24L * 60L * 60L * 1000L)
+            repository.updateReminder(
+                reminder.copy(
+                    dueAt = snoozedAt,
+                    status = ReminderEngine.STATUS_SNOOZED,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+            navController.popBackStack()
+            snackbarHostState.showSnackbar("Reminder snoozed for 7 days")
+        }
+    }
+
+    fun deleteReminderById(reminderId: Long) {
+        coroutineScope.launch {
+            repository.deleteReminder(reminderId)
+            navController.popBackStack()
+            snackbarHostState.showSnackbar("Reminder deleted")
+        }
+    }
+
+    fun exportBackup(uri: Uri, includeFiles: Boolean) {
+        backupBusy = true
+        backupMessage = null
+        coroutineScope.launch {
+            try {
+                val result = backupService.exportBackup(uri, includeFiles)
+                val now = System.currentTimeMillis()
+                preferences.lastBackupAtEpochMillis = now
+                lastBackupAt = now
+                backupMessage = "Backup written: ${result.assetCount} asset(s), " +
+                    "${result.documentCount} document(s), ${result.fileCount} file(s)."
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                backupMessage =
+                    "Backup failed: ${exception.message ?: "unable to write backup"}"
+            } finally {
+                backupBusy = false
+            }
+        }
+    }
+
+    fun inspectBackupFile(uri: Uri) {
+        restoreBusy = true
+        restoreError = null
+        restoreMessage = null
+        coroutineScope.launch {
+            try {
+                restoreInspection?.cleanup()
+                restoreInspection = backupService.inspectBackup(uri)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: BackupException) {
+                restoreInspection = null
+                restoreError = exception.message
+            } catch (exception: Exception) {
+                restoreInspection = null
+                restoreError =
+                    "Unable to read this backup: ${exception.message ?: "invalid file"}"
+            } finally {
+                restoreBusy = false
+            }
+        }
+    }
+
+    fun cancelRestoreInspection() {
+        restoreInspection?.cleanup()
+        restoreInspection = null
+        restoreError = null
+        restoreMessage = "Restore cancelled. Existing data is unchanged."
+    }
+
+    fun applyRestore() {
+        val inspection = restoreInspection ?: return
+        restoreBusy = true
+        restoreError = null
+        restoreMessage = null
+        coroutineScope.launch {
+            try {
+                backupService.applyRestore(inspection)
+                restoreInspection = null
+                syncReminderSchedule()
+                restoreMessage = "Restore complete. The same backup can be restored " +
+                    "again safely without creating duplicates."
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                restoreError =
+                    "Restore failed: ${exception.message ?: "unable to apply backup"}"
+            } finally {
+                restoreBusy = false
+            }
         }
     }
 
@@ -315,7 +566,7 @@ fun AssetGuardApp(onFinish: () -> Unit) {
                             onDashboard = { navigateTab(Routes.DASHBOARD) },
                             onAssets = { openAssetList() },
                             onAddOption = { phase, key -> openAddOption(phase, key) },
-                            onReminders = { openComingSoon(4, "reminders") },
+                            onReminders = { navigateTab(Routes.REMINDERS) },
                             onSettings = { navigateTab(Routes.SETTINGS) },
                             onAddAsset = { openAddAsset() },
                             onAssetClick = { openAssetDetail(it) },
@@ -331,7 +582,7 @@ fun AssetGuardApp(onFinish: () -> Unit) {
                             onDashboard = { navigateTab(Routes.DASHBOARD) },
                             onAssets = { openAssetList() },
                             onAddOption = { phase, key -> openAddOption(phase, key) },
-                            onReminders = { openComingSoon(4, "reminders") },
+                            onReminders = { navigateTab(Routes.REMINDERS) },
                             onSettings = { navigateTab(Routes.SETTINGS) },
                             onAddAsset = { openAddAsset() },
                             onAssetClick = { openAssetDetail(it) },
@@ -370,7 +621,9 @@ fun AssetGuardApp(onFinish: () -> Unit) {
                             onEdit = { openEditAsset(assetId) },
                             onDelete = { deleteAssetWithUndo(it) },
                             documents = documents,
-                            onDocuments = { navController.navigate(Routes.assetDocuments(assetId)) }
+                            onDocuments = { navController.navigate(Routes.assetDocuments(assetId)) },
+                            onWarranty = { navController.navigate(Routes.warranty(assetId)) },
+                            onExport = { navController.navigate(Routes.exportAsset(assetId)) }
                         )
                     }
                     composable(Routes.ASSET_ADD) {
@@ -521,12 +774,222 @@ fun AssetGuardApp(onFinish: () -> Unit) {
                             onDashboard = { navigateTab(Routes.DASHBOARD) },
                             onAssets = { openAssetList() },
                             onAddOption = { phase, key -> openAddOption(phase, key) },
-                            onReminders = { openComingSoon(4, "reminders") },
+                            onReminders = { navigateTab(Routes.REMINDERS) },
                             onSettings = { navigateTab(Routes.SETTINGS) },
                             onAppearance = { navController.navigate(Routes.APPEARANCE) },
                             onCategories = { openCategories() },
                             onCurrency = { openCurrency() },
-                            onComingSoon = { phase, key -> openComingSoon(phase, key) }
+                            onBackup = { navController.navigate(Routes.BACKUP) },
+                            onNotifications = { navController.navigate(Routes.NOTIFICATIONS) }
+                        )
+                    }
+                    composable(Routes.REMINDERS) {
+                        LaunchedEffect(Unit) { refreshNotificationPermissionState() }
+                        RemindersScreen(
+                            assets = assets,
+                            reminders = allReminders,
+                            dateFormat = dateFormat,
+                            notificationsAllowed = notificationsAllowed,
+                            needsPermissionRequest =
+                                ReminderNotifications.needsPermissionRequest(context),
+                            permissionDenied = notificationDenied,
+                            onEnsureSchedule = { syncReminderSchedule() },
+                            onEnableNotifications = { requestNotificationPermission() },
+                            onOpenSettings = { openAppSettings(context) },
+                            onOpenRules = { navController.navigate(Routes.REMINDER_RULES) },
+                            onAddReminder = {
+                                navController.navigate(Routes.reminderCreate(0L))
+                            },
+                            onOpenReminder = { reminderId ->
+                                navController.navigate(Routes.reminderDetail(reminderId))
+                            },
+                            onOpenAsset = { openAssetDetail(it) },
+                            onDashboard = { navigateTab(Routes.DASHBOARD) },
+                            onAssets = { openAssetList() },
+                            onAddOption = { phase, key -> openAddOption(phase, key) },
+                            onSettings = { navigateTab(Routes.SETTINGS) }
+                        )
+                    }
+                    composable(
+                        route = "${Routes.REMINDER_DETAIL}/{reminderId}",
+                        arguments = listOf(
+                            navArgument("reminderId") { type = NavType.LongType }
+                        )
+                    ) { entry ->
+                        val reminderId = entry.arguments?.getLong("reminderId") ?: 0L
+                        val loadedReminders = allReminders
+                        if (loadedReminders == null) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        } else {
+                            val reminder = loadedReminders.firstOrNull { it.id == reminderId }
+                            if (reminder == null) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("Reminder unavailable. It may have been deleted.")
+                                    Button(
+                                        onClick = { navController.popBackStack() },
+                                        modifier = Modifier.padding(top = 16.dp)
+                                    ) {
+                                        Text("Back")
+                                    }
+                                }
+                            } else {
+                                ReminderDetailScreen(
+                                    reminder = reminder,
+                                    assets = assets.orEmpty(),
+                                    preselectedAssetId = reminder.assetId,
+                                    dateFormat = dateFormat,
+                                    onBack = { navController.popBackStack() },
+                                    onSaveNew = { saveNewReminder(it) },
+                                    onSaveExisting = { saveExistingReminder(it) },
+                                    onMarkDone = { markReminderDone(it) },
+                                    onSnooze = { snoozeReminder(it) },
+                                    onDelete = { deleteReminderById(it) },
+                                    onOpenAsset = { openAssetDetail(it) }
+                                )
+                            }
+                        }
+                    }
+                    composable(
+                        route = "${Routes.REMINDER_CREATE}/{assetId}",
+                        arguments = listOf(
+                            navArgument("assetId") { type = NavType.LongType }
+                        )
+                    ) { entry ->
+                        val presetAssetId = entry.arguments?.getLong("assetId") ?: 0L
+                        ReminderDetailScreen(
+                            reminder = null,
+                            assets = assets.orEmpty(),
+                            preselectedAssetId = presetAssetId,
+                            dateFormat = dateFormat,
+                            onBack = { navController.popBackStack() },
+                            onSaveNew = { saveNewReminder(it) },
+                            onSaveExisting = { saveExistingReminder(it) },
+                            onMarkDone = { markReminderDone(it) },
+                            onSnooze = { snoozeReminder(it) },
+                            onDelete = { deleteReminderById(it) },
+                            onOpenAsset = { openAssetDetail(it) }
+                        )
+                    }
+                    composable(Routes.REMINDER_RULES) {
+                        LaunchedEffect(Unit) { refreshNotificationPermissionState() }
+                        ReminderRulesScreen(
+                            settings = reminderSettings,
+                            notificationsAllowed = notificationsAllowed,
+                            needsPermissionRequest =
+                                ReminderNotifications.needsPermissionRequest(context),
+                            permissionDenied = notificationDenied,
+                            onSettingsChanged = { applyReminderSettings(it) },
+                            onEnableNotifications = { requestNotificationPermission() },
+                            onOpenSettings = { openAppSettings(context) },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                    composable(Routes.NOTIFICATIONS) {
+                        LaunchedEffect(Unit) { refreshNotificationPermissionState() }
+                        NotificationsScreen(
+                            settings = reminderSettings,
+                            notificationsAllowed = notificationsAllowed,
+                            needsPermissionRequest =
+                                ReminderNotifications.needsPermissionRequest(context),
+                            onSettingsChanged = { applyReminderSettings(it) },
+                            onEnableNotifications = { requestNotificationPermission() },
+                            onOpenSettings = { openAppSettings(context) },
+                            onOpenReminderRules = {
+                                navController.navigate(Routes.REMINDER_RULES)
+                            },
+                            onTestNotification = {
+                                ReminderNotifications.postTest(context)
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                    composable(Routes.BACKUP) {
+                        BackupScreen(
+                            assetCount = assets?.size,
+                            documentCount = allDocuments?.size,
+                            lastBackupAtEpochMillis = lastBackupAt,
+                            dateFormat = dateFormat,
+                            busy = backupBusy,
+                            message = backupMessage,
+                            onBack = { navController.popBackStack() },
+                            onRestoreClick = { navController.navigate(Routes.RESTORE) },
+                            onExport = { uri, includeFiles ->
+                                exportBackup(uri, includeFiles)
+                            }
+                        )
+                    }
+                    composable(Routes.RESTORE) {
+                        RestoreScreen(
+                            dateFormat = dateFormat,
+                            inspection = restoreInspection,
+                            busy = restoreBusy,
+                            message = restoreMessage,
+                            errorMessage = restoreError,
+                            onBack = { navController.popBackStack() },
+                            onPickResult = { inspectBackupFile(it) },
+                            onConfirmRestore = { applyRestore() },
+                            onCancelInspection = { cancelRestoreInspection() }
+                        )
+                    }
+                    composable(
+                        route = "${Routes.WARRANTY}/{assetId}",
+                        arguments = listOf(
+                            navArgument("assetId") { type = NavType.LongType }
+                        )
+                    ) { entry ->
+                        val assetId = entry.arguments?.getLong("assetId") ?: 0L
+                        val warrantyAsset = assets?.firstOrNull { it.id == assetId }
+                        val warrantyRemindersFlow =
+                            remember(assetId) { repository.remindersForAsset(assetId) }
+                        val warrantyReminders by warrantyRemindersFlow
+                            .collectAsState(initial = emptyList())
+                        WarrantyScreen(
+                            asset = warrantyAsset,
+                            reminders = warrantyReminders,
+                            dateFormat = dateFormat,
+                            onBack = { navController.popBackStack() },
+                            onEdit = { openEditAsset(assetId) },
+                            onExport = {
+                                navController.navigate(Routes.exportAsset(assetId))
+                            },
+                            onAddReminder = {
+                                navController.navigate(Routes.reminderCreate(assetId))
+                            },
+                            onOpenReminder = { reminderId ->
+                                navController.navigate(Routes.reminderDetail(reminderId))
+                            }
+                        )
+                    }
+                    composable(
+                        route = "${Routes.EXPORT}/{assetId}",
+                        arguments = listOf(
+                            navArgument("assetId") { type = NavType.LongType }
+                        )
+                    ) { entry ->
+                        val assetId = entry.arguments?.getLong("assetId") ?: 0L
+                        val exportAsset = assets?.firstOrNull { it.id == assetId }
+                        val exportDocumentsFlow =
+                            remember(assetId) { repository.documentsForAsset(assetId) }
+                        val exportDocuments by exportDocumentsFlow
+                            .collectAsState(initial = emptyList())
+                        ExportScreen(
+                            asset = exportAsset,
+                            allAssets = assets.orEmpty(),
+                            documents = exportDocuments,
+                            categories = categories.orEmpty(),
+                            displayCurrency = displayCurrency,
+                            dateFormat = dateFormat,
+                            onBack = { navController.popBackStack() }
                         )
                     }
                     composable(Routes.APPEARANCE) {
