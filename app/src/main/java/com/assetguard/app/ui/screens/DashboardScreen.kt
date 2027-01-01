@@ -111,10 +111,40 @@ fun DashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
                     StatCard(
-                        label = "Total value (${displayCurrency.code})",
-                        value = FormatUtils.formatMoney(stats.totalValue, displayCurrency),
+                        label = if (stats.hasMixedCurrencies) "Mixed currencies" else "Total value",
+                        value = when {
+                            stats.totalsByCurrency.isEmpty() -> "—"
+                            stats.hasMixedCurrencies -> "${stats.totalsByCurrency.size} currencies"
+                            else -> stats.totalsByCurrency.entries.first().let { (code, total) ->
+                                DisplayCurrency.fromCode(code)?.let {
+                                    FormatUtils.formatMoney(total, it)
+                                } ?: "$code ${"%.2f".format(total)}"
+                            }
+                        },
                         modifier = Modifier.weight(1f)
                     )
+                }
+                if (stats.totalsByCurrency.isNotEmpty()) {
+                    Text(
+                        text = "Totals by currency",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                    stats.totalsByCurrency.forEach { (code, total) ->
+                        Text(
+                            text = "$code  ${formatCurrencyTotal(code, total, displayCurrency)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                        )
+                    }
+                    if (stats.hasMixedCurrencies) {
+                        Text(
+                            text = "Mixed currencies — totals are not converted or combined.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -228,3 +258,10 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
 
 private fun categoryName(asset: Asset, categories: List<Category>): String =
     categories.firstOrNull { it.id == asset.categoryId }?.name ?: "Uncategorized"
+
+private fun formatCurrencyTotal(
+    code: String,
+    total: Double
+): String = DisplayCurrency.fromCode(code)?.let {
+    FormatUtils.formatMoney(total, it)
+} ?: "$code ${"%.2f".format(total)}"

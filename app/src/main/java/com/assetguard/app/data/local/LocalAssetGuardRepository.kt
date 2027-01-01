@@ -16,6 +16,7 @@ interface AssetGuardRepository {
 
     fun assetForId(assetId: Long): Flow<Asset?>
     fun documentsForAsset(assetId: Long): Flow<List<Document>>
+    fun documentForId(documentId: Long): Flow<Document?>
     fun remindersForAsset(assetId: Long): Flow<List<Reminder>>
     fun eventsForAsset(assetId: Long): Flow<List<Event>>
 
@@ -28,6 +29,7 @@ interface AssetGuardRepository {
     suspend fun renameCategory(category: Category)
     suspend fun deleteCategorySafely(categoryId: Long)
     suspend fun insertDocument(document: Document): Long
+    suspend fun deleteDocument(documentId: Long): Document?
     suspend fun insertReminder(reminder: Reminder): Long
     suspend fun updateReminder(reminder: Reminder)
     suspend fun insertEvent(event: Event): Long
@@ -49,6 +51,9 @@ class LocalAssetGuardRepository(
 
     override fun documentsForAsset(assetId: Long): Flow<List<Document>> =
         documentDao.observeForAsset(assetId)
+
+    override fun documentForId(documentId: Long): Flow<Document?> =
+        documentDao.observeById(documentId)
 
     override fun remindersForAsset(assetId: Long): Flow<List<Reminder>> =
         reminderDao.observeForAsset(assetId)
@@ -119,6 +124,12 @@ class LocalAssetGuardRepository(
         categoryDao.deleteCategorySafely(categoryId)
 
     override suspend fun insertDocument(document: Document): Long = documentDao.insert(document)
+
+    override suspend fun deleteDocument(documentId: Long): Document? = database.withTransaction {
+        val document = documentDao.findById(documentId) ?: return@withTransaction null
+        if (documentDao.deleteById(documentId) > 0) document else null
+    }
+
     override suspend fun insertReminder(reminder: Reminder): Long = reminderDao.insert(reminder)
     override suspend fun updateReminder(reminder: Reminder) = reminderDao.update(reminder)
     override suspend fun insertEvent(event: Event): Long = eventDao.insert(event)
