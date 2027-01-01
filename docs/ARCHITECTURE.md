@@ -1,6 +1,6 @@
 # AssetGuard — Native Architecture
 
-> **Status:** G1 approved · Phase 1 implementation in progress · CI/device evidence pending
+> **Status:** G1 approved · Phase 1 implementation in progress · CI compiled · device evidence pending
 > **Scope:** native Phase 1 implementation plus the architecture decision record.
 
 ## 1. Locked application stack

@@ -23,8 +23,8 @@
 - **GitHub Actions CI is the authoritative Android build/test runner**, producing a debug APK and running tests. Arena has no Android SDK/emulator; local compilation and device tests are not claimed.
 - **Screen reconciliation:** the user approved implementing the five documented foundation screens (`S-SPL-01`, `S-ONB-01/02`, `S-SET-01`, `S-SET-05`) **plus the explicitly requested `S-HOME-01` Dashboard shell**. This is six implemented routes; the audited 5/9/5/8 phase inventory remains unchanged because full Dashboard/assets functionality stays in Phase 2.
 - Foundation screens only: no Categories, Barcode/QR, Currency & Units feature screen, CameraX, OCR, Backup, PDF export, or permission wall is implemented in Phase 1.
-- **Code Written:** ✅ Phase 1 source, Gradle wrapper/catalog, Room layer, Compose UI, unit tests, migration scaffold, and CI workflow are in commit `d03f981`.
-- **CI Compiled:** ⏳ pending — the `Android CI` workflow must complete `lintDebug`, `testDebugUnitTest`, Android-test compilation, and `assembleDebug` before this is marked complete.
+- **Code Written:** ✅ Phase 1 source, Gradle wrapper/catalog, Room layer, Compose UI, unit tests, migration scaffold, and CI workflow are implemented through commit `d54549d`.
+- **CI Compiled:** ✅ GitHub Actions run `53104686357` passed `lintDebug`, `testDebugUnitTest` (8 JVM tests), Android-test Kotlin compilation, and `assembleDebug` for commit `d54549d`; the debug APK artifact was uploaded.
 - **Device Tested:** ⏳ not run — no emulator/device result exists yet.
 - **Depends on:** G1 approval (approved). **Status:** In Development — stop after Phase 1 review/device test.
 
@@ -147,7 +147,7 @@ post-MVP capabilities, not dependencies of the MVP critical path.
 | Date | Gate | Decision | By |
 |---|---|---|---|
 | 2027-01-01 | G1 | ✅ Approved — docs-only MVP sync; Phase 1 native implementation authorized only | User |
-| 2027-01-01 | Phase 1 | Code written; CI compilation and device test remain pending | Arena / User review pending |
+| 2027-01-01 | Phase 1 | Code written and CI compiled; device test and user review remain pending | Arena / User review pending |
 
 ---
 
@@ -161,7 +161,7 @@ post-MVP capabilities, not dependencies of the MVP critical path.
 | B04 | Reference images have known defects; nine image references remain pending | Low | Ignore logged defects; `S-AST-11`/`S-AST-12` are text-spec only; no placeholders or fabricated PNGs |
 | B05 | WorkManager/OS battery delay can move reminder delivery | Medium | Test the documented non-exact daily window; never assert an exact alarm |
 | B06 | Barcode false lookup or duplicate scans | Medium | Offline-only decode; only serialNumber/sku/model; duplicate debounce; no online product DB or auto-warranty claim |
-| B07 | Arena has no Android SDK/emulator and CI evidence is not yet complete | High for release claims | Use GitHub Actions for compile/unit/APK evidence; require explicit emulator/device review before Phase 2 |
+| B07 | Arena has no Android SDK/emulator; device evidence is still pending | High for release claims | CI compile/unit/APK evidence is complete for Phase 1; require explicit emulator/device review before Phase 2 |
 
 ---
 
