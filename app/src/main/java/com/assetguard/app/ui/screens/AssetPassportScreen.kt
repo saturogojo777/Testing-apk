@@ -69,6 +69,7 @@ fun AssetPassportScreen(
     )
     val categoryName = categories.firstOrNull { it.id == asset.categoryId }?.name
         ?: "Uncategorized"
+    val assetCurrency = DisplayCurrency.fromCode(asset.currency) ?: displayCurrency
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenHeader(title = asset.name, onBack = onBack)
@@ -101,8 +102,8 @@ fun AssetPassportScreen(
                 value = FormatUtils.formatDate(asset.purchaseDate, dateFormat)
             )
             InfoRow(
-                label = "Value (${displayCurrency.code})",
-                value = FormatUtils.formatMoney(asset.purchasePrice, displayCurrency)
+                label = "Value (${assetCurrency.code})",
+                value = FormatUtils.formatMoney(asset.purchasePrice, assetCurrency)
             )
             if (!asset.currency.isNullOrBlank()) {
                 InfoRow(label = "Entry currency", value = asset.currency.orEmpty())

@@ -27,7 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,9 +59,15 @@ fun ReceiptCaptureScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val store = remember { DocumentStore(context) }
-    val previewView = remember { PreviewView(context) }
+    val previewView = remember {
+        PreviewView(context).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
     var permissionGranted by remember { mutableStateOf(hasCameraPermission(context)) }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    var cameraLoading by remember { mutableStateOf(permissionGranted) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -136,30 +142,59 @@ fun ReceiptCaptureScreen(
         )
     }
 
-    LaunchedEffect(permissionGranted) {
-        if (!permissionGranted) return@LaunchedEffect
-        val providerFuture = ProcessCameraProvider.getInstance(context)
-        providerFuture.addListener({
-            try {
-                val provider = providerFuture.get()
-                val preview = Preview.Builder().build().also {
-                    it.setSurfaceProvider(previewView.surfaceProvider)
+    DisposableEffect(permissionGranted) {
+        var provider: ProcessCameraProvider? = null
+        var disposed = false
+        imageCapture = null
+        if (!permissionGranted) {
+            cameraLoading = false
+        } else {
+            cameraLoading = true
+            error = null
+            val providerFuture = ProcessCameraProvider.getInstance(context)
+            providerFuture.addListener({
+                try {
+                    val cameraProvider = providerFuture.get()
+                    provider = cameraProvider
+                    if (disposed) {
+                        cameraProvider.unbindAll()
+                        return@addListener
+                    }
+                    val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+                    if (!cameraProvider.hasCamera(cameraSelector)) {
+                        cameraLoading = false
+                        error = "No camera is available on this device."
+                        return@addListener
+                    }
+                    val preview = Preview.Builder().build().also {
+                        it.setSurfaceProvider(previewView.surfaceProvider)
+                    }
+                    val capture = ImageCapture.Builder()
+                        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                        .build()
+                    cameraProvider.unbindAll()
+                    cameraProvider.bindToLifecycle(
+                        lifecycleOwner,
+                        cameraSelector,
+                        preview,
+                        capture
+                    )
+                    imageCapture = capture
+                    cameraLoading = false
+                } catch (exception: Exception) {
+                    if (!disposed) {
+                        imageCapture = null
+                        cameraLoading = false
+                        error = "Camera could not start. " +
+                            (exception.message ?: "Camera binding failed; check camera availability.")
+                    }
                 }
-                val capture = ImageCapture.Builder()
-                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                    .build()
-                provider.unbindAll()
-                provider.bindToLifecycle(
-                    lifecycleOwner,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    capture
-                )
-                imageCapture = capture
-            } catch (exception: Exception) {
-                error = exception.message ?: "Unable to start the camera"
-            }
-        }, ContextCompat.getMainExecutor(context))
+            }, ContextCompat.getMainExecutor(context))
+        }
+        onDispose {
+            disposed = true
+            provider?.unbindAll()
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -188,6 +223,15 @@ fun ReceiptCaptureScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (cameraLoading) {
+                    Row(
+                        horizontalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator()
+                        Text("Starting camera…", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 if (busy) CircularProgressIndicator()
                 error?.let {
                     Text(

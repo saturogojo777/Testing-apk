@@ -474,7 +474,6 @@ fun AssetGuardApp(onFinish: () -> Unit) {
                             ReceiptReviewScreen(
                                 capture = capture,
                                 dateFormat = dateFormat,
-                                displayCurrency = displayCurrency,
                                 attachMode = receiptOrigin == "documents",
                                 onBack = { navController.popBackStack() },
                                 onUse = { finishReceiptDraft(it) }

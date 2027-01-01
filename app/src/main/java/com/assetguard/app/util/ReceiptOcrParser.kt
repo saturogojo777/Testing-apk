@@ -34,14 +34,18 @@ class ReceiptOcrParser {
         val amountLine = lines.lastOrNull { isAmountLine(it) }
         val amountSource = amountLine ?: lines.lastOrNull { containsCurrency(it) }
         val totalAmount = amountSource?.let(::extractAmount)
-        val currency = extractCurrency(amountSource ?: rawText)
+        val currency = extractCurrency(amountSource ?: rawText).ifEmpty {
+            extractCurrency(rawText)
+        }
+        // Currency is not a confidence chip. It contributes to confidence only when
+        // OCR actually found it; a missing symbol must never be replaced with USD.
         val matchedFields = buildList {
             if (merchant.isNotBlank()) add("merchant")
             if (purchaseDate.isNotBlank()) add("purchase date")
             if (totalAmount != null) add("total")
-            if (currency.isNotBlank()) add("currency")
         }
-        val confidence = when (matchedFields.size) {
+        val confidenceFieldCount = matchedFields.size + if (currency.isNotBlank()) 1 else 0
+        val confidence = when (confidenceFieldCount) {
             4 -> OcrConfidence.HIGH
             in 2..3 -> OcrConfidence.MEDIUM
             else -> OcrConfidence.LOW
@@ -57,18 +61,41 @@ class ReceiptOcrParser {
     }
 
     private fun extractMerchant(lines: List<String>): String {
+        // A SHOP NAME header is common on receipts. Prefer its value over arbitrary
+        // body lines, which are often an address or OCR'd Lorem Ipsum placeholder text.
         lines.forEach { line ->
-            val match = Regex(
-                "(?i)^(merchant|store|vendor|shop)\\s*[:#-]\\s*(.+)$"
-            ).find(line)
-            if (match != null) return match.groupValues[2].trim()
+            val match = SHOP_NAME_LABEL.find(line) ?: SHOP_NAME_INLINE.find(line)
+            val value = match?.groupValues?.last()?.trim()
+            if (value != null && isMerchantCandidate(value)) return value
         }
-        val first = lines.firstOrNull { line ->
-            line.length <= 80 &&
-                !line.contains(Regex("(?i)receipt|invoice|total|date|phone|tel|address")) &&
-                !line.matches(Regex(".*\\d{1,4}[-/.]\\d{1,2}[-/.]\\d{1,4}.*"))
-        } ?: return ""
-        return first.replace(Regex("(?i)^(receipt|invoice)\\s*[:#-]\\s*"), "").trim()
+        val shopNameHeader = lines.indexOfFirst { SHOP_NAME_HEADER.matches(it) }
+        if (shopNameHeader >= 0) {
+            val value = lines.getOrNull(shopNameHeader + 1)?.trim()
+            if (value != null && isMerchantCandidate(value)) return value
+        }
+
+        lines.forEach { line ->
+            val match = MERCHANT_LABEL.find(line)
+            val value = match?.groupValues?.last()?.trim()
+            if (value != null && isMerchantCandidate(value)) return value
+        }
+
+        return lines.firstOrNull {
+            !LABEL_ONLY.matches(it) && isMerchantCandidate(it)
+        }.orEmpty()
+    }
+
+    private fun isMerchantCandidate(line: String): Boolean {
+        val value = line.trim()
+        if (value.length < 2 || value.length > 80) return false
+        if (value.count { it.isLetter() } < 2) return false
+        if (NON_MERCHANT_PREFIX.containsMatchIn(value)) return false
+        if (SHOP_NAME_HEADER.matches(value)) return false
+        if (BODY_PLACEHOLDER.containsMatchIn(value)) return false
+        if (ADDRESS_LINE.containsMatchIn(value)) return false
+        if (DATE_REGEX.containsMatchIn(value)) return false
+        if (value.contains('@') || value.contains(Regex("(?i)https?://|www\\."))) return false
+        return true
     }
 
     private fun extractDate(text: String, activeFormat: DateFormat): String {
@@ -154,6 +181,26 @@ class ReceiptOcrParser {
     }
 
     private companion object {
+        val SHOP_NAME_LABEL = Regex("(?i)^shop\\s+name\\s*[:#-]?\\s*(.+)$")
+        val SHOP_NAME_INLINE = Regex("(?i)^shop\\s+name\\s+(.+)$")
+        val SHOP_NAME_HEADER = Regex("(?i)^shop\\s+name\\s*[:#-]?\\s*$")
+        val MERCHANT_LABEL = Regex(
+            "(?i)^(merchant|store|vendor|shop)\\s*[:#-]\\s*(.+)$"
+        )
+        val LABEL_ONLY = Regex(
+            "(?i)^(merchant|store|vendor|shop)(?:\\s+name)?\\s*[:#-]?\\s*$"
+        )
+        val NON_MERCHANT_PREFIX = Regex(
+            "(?i)^(receipt|invoice|total|subtotal|date|phone|tel|address|email|website)\\b"
+        )
+        val BODY_PLACEHOLDER = Regex(
+            "(?i)\\b(lorem|ipsum|dolor|consectetur|dummy\\s+text)\\b"
+        )
+        val ADDRESS_LINE = Regex(
+            "(?i)\\b\\d{1,5}\\s+[a-z0-9.'-]+\\s+" +
+                "(street|st|road|rd|avenue|ave|lane|ln|drive|dr|way|circle|cir|" +
+                "boulevard|blvd|highway|hwy)\\b"
+        )
         val DATE_REGEX = Regex(
             "(?<!\\d)(\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4})(?!\\d)"
         )

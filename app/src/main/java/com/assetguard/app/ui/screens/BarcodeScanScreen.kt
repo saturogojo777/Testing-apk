@@ -19,13 +19,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +45,7 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.io.IOException
+import java.util.concurrent.Executors
 
 @androidx.annotation.OptIn(
     markerClass = [androidx.camera.core.ExperimentalGetImage::class]
@@ -58,13 +59,19 @@ fun BarcodeScanScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val previewView = remember { PreviewView(context) }
+    val previewView = remember {
+        PreviewView(context).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+    }
     var permissionGranted by remember { mutableStateOf(hasCameraPermission(context)) }
     var camera by remember { mutableStateOf<Camera?>(null) }
+    var cameraLoading by remember { mutableStateOf(permissionGranted) }
     var torchEnabled by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var manualValue by remember { mutableStateOf("") }
-    val scanner = remember {
+    val scanner = remember(permissionGranted) {
         BarcodeScanning.getClient(
             BarcodeScannerOptions.Builder()
                 .setBarcodeFormats(
@@ -79,72 +86,103 @@ fun BarcodeScanScreen(
                 .build()
         )
     }
+    val analyzerExecutor = remember(permissionGranted) {
+        Executors.newSingleThreadExecutor()
+    }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { permissionGranted = it }
 
-    DisposableEffect(scanner) {
-        onDispose { scanner.close() }
-    }
-
-    LaunchedEffect(permissionGranted) {
-        if (!permissionGranted) return@LaunchedEffect
-        val providerFuture = ProcessCameraProvider.getInstance(context)
-        providerFuture.addListener({
-            try {
-                val provider = providerFuture.get()
-                val preview = Preview.Builder().build().also {
-                    it.setSurfaceProvider(previewView.surfaceProvider)
-                }
-                val analysis = ImageAnalysis.Builder()
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build()
-                var lastScanAt = 0L
-                var lastValue = ""
-                var completed = false
-                analysis.setAnalyzer(ContextCompat.getMainExecutor(context)) { proxy ->
-                    val mediaImage = readMediaImage(proxy)
-                    if (mediaImage == null || completed) {
-                        proxy.close()
-                        return@setAnalyzer
+    DisposableEffect(permissionGranted, analyzerExecutor, scanner) {
+        var provider: ProcessCameraProvider? = null
+        var disposed = false
+        camera = null
+        torchEnabled = false
+        if (!permissionGranted) {
+            cameraLoading = false
+        } else {
+            cameraLoading = true
+            error = null
+            val providerFuture = ProcessCameraProvider.getInstance(context)
+            providerFuture.addListener({
+                try {
+                    val cameraProvider = providerFuture.get()
+                    provider = cameraProvider
+                    if (disposed) {
+                        cameraProvider.unbindAll()
+                        return@addListener
                     }
-                    val input = InputImage.fromMediaImage(
-                        mediaImage,
-                        proxy.imageInfo.rotationDegrees
-                    )
-                    scanner.process(input)
-                        .addOnSuccessListener { barcodes ->
-                            val match = barcodes.firstOrNull {
-                                it.rawValue?.isNotBlank() == true && it.format in supportedFormats
-                            }
-                            val now = System.currentTimeMillis()
-                            if (match != null && !completed &&
-                                (match.rawValue != lastValue || now - lastScanAt > 1_500L)
-                            ) {
-                                if (now - lastScanAt >= 1_500L) {
-                                    lastScanAt = now
-                                    lastValue = match.rawValue.orEmpty()
-                                    completed = true
-                                    onScan(match.rawValue.orEmpty(), barcodeFormatName(match.format))
+                    val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+                    if (!cameraProvider.hasCamera(cameraSelector)) {
+                        cameraLoading = false
+                        error = "No camera is available on this device."
+                        return@addListener
+                    }
+                    val preview = Preview.Builder().build().also {
+                        it.setSurfaceProvider(previewView.surfaceProvider)
+                    }
+                    val analysis = ImageAnalysis.Builder()
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .build()
+                    var lastScanAt = 0L
+                    var lastValue = ""
+                    var completed = false
+                    analysis.setAnalyzer(analyzerExecutor) { proxy ->
+                        val mediaImage = readMediaImage(proxy)
+                        if (mediaImage == null || completed) {
+                            proxy.close()
+                            return@setAnalyzer
+                        }
+                        val input = InputImage.fromMediaImage(
+                            mediaImage,
+                            proxy.imageInfo.rotationDegrees
+                        )
+                        scanner.process(input)
+                            .addOnSuccessListener { barcodes ->
+                                val match = barcodes.firstOrNull {
+                                    it.rawValue?.isNotBlank() == true && it.format in supportedFormats
+                                }
+                                val now = System.currentTimeMillis()
+                                if (match != null && !completed &&
+                                    (match.rawValue != lastValue || now - lastScanAt > 1_500L)
+                                ) {
+                                    if (now - lastScanAt >= 1_500L) {
+                                        lastScanAt = now
+                                        lastValue = match.rawValue.orEmpty()
+                                        completed = true
+                                        onScan(match.rawValue.orEmpty(), barcodeFormatName(match.format))
+                                    }
                                 }
                             }
-                        }
-                        .addOnFailureListener {
-                            error = it.message ?: "Barcode scan failed"
-                        }
-                        .addOnCompleteListener { proxy.close() }
+                            .addOnFailureListener {
+                                if (!disposed) error = it.message ?: "Barcode scan failed"
+                            }
+                            .addOnCompleteListener { proxy.close() }
+                    }
+                    cameraProvider.unbindAll()
+                    camera = cameraProvider.bindToLifecycle(
+                        lifecycleOwner,
+                        cameraSelector,
+                        preview,
+                        analysis
+                    )
+                    cameraLoading = false
+                } catch (exception: Exception) {
+                    if (!disposed) {
+                        camera = null
+                        cameraLoading = false
+                        error = "Camera could not start. " +
+                            (exception.message ?: "Camera binding failed; check camera availability.")
+                    }
                 }
-                provider.unbindAll()
-                camera = provider.bindToLifecycle(
-                    lifecycleOwner,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    analysis
-                )
-            } catch (exception: Exception) {
-                error = exception.message ?: "Unable to start the camera"
-            }
-        }, ContextCompat.getMainExecutor(context))
+            }, ContextCompat.getMainExecutor(context))
+        }
+        onDispose {
+            disposed = true
+            provider?.unbindAll()
+            analyzerExecutor.shutdown()
+            scanner.close()
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -170,6 +208,15 @@ fun BarcodeScanScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (cameraLoading) {
+                Row(
+                    horizontalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CircularProgressIndicator()
+                    Text("Starting camera…", style = MaterialTheme.typography.bodySmall)
+                }
+            }
             error?.let {
                 Text(
                     text = it,
@@ -179,6 +226,7 @@ fun BarcodeScanScreen(
             }
             if (permissionGranted) {
                 TextButton(
+                    enabled = camera != null,
                     onClick = {
                         torchEnabled = !torchEnabled
                         camera?.cameraControl?.enableTorch(torchEnabled)

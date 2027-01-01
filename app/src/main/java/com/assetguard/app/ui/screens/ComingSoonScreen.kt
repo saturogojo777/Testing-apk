@@ -51,7 +51,7 @@ fun ComingSoonScreen(
             )
             Spacer(Modifier.height(AssetGuardSpacing.space12))
             Text(
-                text = "$feature is not implemented in Phase 1. No data has been created or simulated.",
+                text = "$feature is not implemented yet in this build. No data has been created or simulated.",
                 color = tokens.textSecondary,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center

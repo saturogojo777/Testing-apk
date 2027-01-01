@@ -26,7 +26,6 @@ import com.assetguard.app.ui.common.DateInputField
 import com.assetguard.app.ui.common.PrivateImagePreview
 import com.assetguard.app.ui.common.ScreenHeader
 import com.assetguard.app.util.DateFormat
-import com.assetguard.app.util.DisplayCurrency
 import com.assetguard.app.util.OcrConfidence
 import com.assetguard.app.util.ReceiptOcrParser
 
@@ -34,7 +33,6 @@ import com.assetguard.app.util.ReceiptOcrParser
 fun ReceiptReviewScreen(
     capture: ReceiptCapture,
     dateFormat: DateFormat,
-    displayCurrency: DisplayCurrency,
     attachMode: Boolean = false,
     onBack: () -> Unit,
     onUse: (ReceiptDraft) -> Unit
@@ -47,18 +45,16 @@ fun ReceiptReviewScreen(
     var totalAmount by remember(capture.imageUri) {
         mutableStateOf(parsed.totalAmount?.toString().orEmpty())
     }
-    var currency by remember(capture.imageUri) {
-        mutableStateOf(parsed.currency.ifEmpty { displayCurrency.code })
-    }
+    var currency by remember(capture.imageUri) { mutableStateOf(parsed.currency) }
     var warrantyEnd by remember(capture.imageUri) { mutableStateOf("") }
     var rawExpanded by remember { mutableStateOf(false) }
     val matchedCount = listOf(
         merchant.isNotBlank(),
         purchaseDate.isNotBlank(),
-        totalAmount.isNotBlank(),
-        currency.isNotBlank()
+        totalAmount.isNotBlank()
     ).count { it }
-    val confidence = when (matchedCount) {
+    val confidenceFieldCount = matchedCount + if (parsed.currency.isNotBlank()) 1 else 0
+    val confidence = when (confidenceFieldCount) {
         4 -> OcrConfidence.HIGH
         in 2..3 -> OcrConfidence.MEDIUM
         else -> OcrConfidence.LOW
@@ -67,7 +63,6 @@ fun ReceiptReviewScreen(
         if (merchant.isNotBlank()) add("merchant")
         if (purchaseDate.isNotBlank()) add("date")
         if (totalAmount.isNotBlank()) add("total")
-        if (currency.isNotBlank()) add("currency")
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -129,7 +124,7 @@ fun ReceiptReviewScreen(
             DateInputField(
                 value = warrantyEnd,
                 onValueChange = { warrantyEnd = it },
-                label = "Warranty End Date (${dateFormat.label})",
+                label = "Warranty end (${dateFormat.label})",
                 dateFormat = dateFormat,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )

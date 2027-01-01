@@ -66,4 +66,49 @@ class ReceiptOcrParserTest {
         assertEquals(OcrConfidence.LOW, low.confidence)
         assertEquals(OcrConfidence.MEDIUM, medium.confidence)
     }
+
+    @Test
+    fun `shop name header prefers merchant over address and body text`() {
+        val result = parser.parse(
+            "SHOP NAME\nCorner Store\n123 Main Street\n" +
+                "Lorem Ipsum is dummy text\nTotal 16.5",
+            DateFormat.DD_MM_YYYY
+        )
+
+        assertEquals("Corner Store", result.merchant)
+        assertEquals(16.5, result.totalAmount!!, 0.001)
+        assertEquals("", result.currency)
+        assertTrue(result.matchedFields.none { it == "currency" })
+    }
+
+    @Test
+    fun `lorem ipsum body text is not used as merchant`() {
+        val result = parser.parse(
+            "Lorem Ipsum is simply dummy text\nSHOP NAME: Actual Store\nTotal 16.5",
+            DateFormat.DD_MM_YYYY
+        )
+
+        assertEquals("Actual Store", result.merchant)
+    }
+
+    @Test
+    fun `plain total without currency symbol is parsed`() {
+        val result = parser.parse("Total 16.5", DateFormat.DD_MM_YYYY)
+
+        assertEquals(16.5, result.totalAmount!!, 0.001)
+        assertEquals("", result.currency)
+        assertEquals(listOf("total"), result.matchedFields)
+    }
+
+    @Test
+    fun `missing currency stays unverified and does not inflate confidence`() {
+        val result = parser.parse(
+            "Merchant: Corner Shop\nDate: 01/02/2024\nTotal 16.5",
+            DateFormat.DD_MM_YYYY
+        )
+
+        assertEquals("", result.currency)
+        assertEquals(listOf("merchant", "purchase date", "total"), result.matchedFields)
+        assertEquals(OcrConfidence.MEDIUM, result.confidence)
+    }
 }
