@@ -40,7 +40,7 @@ jobs:
               head -80 /tmp/assetguard-lint.log
               echo "TAIL"
               tail -100 /tmp/assetguard-lint.log
-            } | tr '\n' '|' | while IFS= read -r line; do
+            } | awk '{printf "%s|", $0} END {print ""}' | while IFS= read -r line; do
               echo "::error::$line"
             done
           fi
