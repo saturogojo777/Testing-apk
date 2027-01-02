@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,8 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -148,21 +145,6 @@ fun DashboardScreen(
                         .padding(horizontal = AssetGuardSpacing.space16)
                         .enterStagger(1)
                 )
-                Spacer(Modifier.height(AssetGuardSpacing.space12))
-                Button(
-                    onClick = onAddAsset,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AssetGuardSpacing.space16)
-                        .heightIn(min = AssetGuardSizes.touchTarget),
-                    shape = RoundedCornerShape(AssetGuardSpacing.button),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = tokens.primary,
-                        contentColor = tokens.onPrimary
-                    )
-                ) {
-                    Text("Add asset")
-                }
                 SectionTitle("Expiring soon")
                 if (stats.expiringSoon.isEmpty()) {
                     Text(
@@ -283,20 +265,20 @@ private fun CoverageCard(
         shape = RoundedCornerShape(AssetGuardSpacing.card),
         border = BorderStroke(AssetGuardBorders.card, tokens.cardBorder)
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(AssetGuardSpacing.space16),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
-                modifier = Modifier.size(AssetGuardSizes.coverageRing),
+                modifier = Modifier.size(AssetGuardSizes.coverageRingHero),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(
                     progress = { animatedProgress },
-                    modifier = Modifier.size(AssetGuardSizes.coverageRing),
+                    modifier = Modifier.size(AssetGuardSizes.coverageRingHero),
                     color = ringColor,
                     trackColor = tokens.ringTrack,
-                    strokeWidth = AssetGuardSizes.coverageRingStroke,
+                    strokeWidth = AssetGuardSizes.coverageRingStrokeHero,
                     strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -312,29 +294,44 @@ private fun CoverageCard(
                     )
                 }
             }
-            Spacer(Modifier.width(AssetGuardSpacing.space16))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Warranty Coverage",
-                    color = tokens.textSecondary,
-                    style = MaterialTheme.typography.labelMedium
+            Spacer(Modifier.height(AssetGuardSpacing.space12))
+            Text(
+                text = verdict,
+                color = tokens.textPrimary,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = "$coveredCount of $totalAssets assets under warranty",
+                color = tokens.textSecondary,
+                style = MaterialTheme.typography.bodyMedium.tnum()
+            )
+            Spacer(Modifier.height(AssetGuardSpacing.space12))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(AssetGuardBorders.divider)
+                    .background(tokens.outline)
+            )
+            Spacer(Modifier.height(AssetGuardSpacing.space12))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CoverageMiniStat(value = breakdown.underWarranty, label = "Active", modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .width(AssetGuardBorders.divider)
+                        .height(32.dp)
+                        .background(tokens.outline)
                 )
-                Text(
-                    text = verdict,
-                    color = tokens.textPrimary,
-                    style = MaterialTheme.typography.titleMedium
+                CoverageMiniStat(value = breakdown.expiringSoon, label = "Expiring", modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .width(AssetGuardBorders.divider)
+                        .height(32.dp)
+                        .background(tokens.outline)
                 )
-                Text(
-                    text = "$coveredCount of $totalAssets assets under warranty",
-                    color = tokens.textSecondary,
-                    style = MaterialTheme.typography.bodyMedium.tnum()
-                )
-                Spacer(Modifier.height(AssetGuardSpacing.space8))
-                Row {
-                    CoverageMiniStat(value = breakdown.underWarranty, label = "Active", modifier = Modifier.weight(1f))
-                    CoverageMiniStat(value = breakdown.expiringSoon, label = "Expiring", modifier = Modifier.weight(1f))
-                    CoverageMiniStat(value = breakdown.expired, label = "Expired", modifier = Modifier.weight(1f))
-                }
+                CoverageMiniStat(value = breakdown.expired, label = "Expired", modifier = Modifier.weight(1f))
             }
         }
     }
@@ -343,7 +340,10 @@ private fun CoverageCard(
 @Composable
 private fun CoverageMiniStat(value: Int, label: String, modifier: Modifier = Modifier) {
     val tokens = LocalAssetGuardColors.current
-    Column(modifier = modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(
             text = value.toString(),
             color = tokens.textPrimary,
@@ -484,16 +484,15 @@ private fun ExpiringSoonRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                StatusPill(status = WarrantyStatus.EXPIRING_SOON)
                 Spacer(Modifier.height(AssetGuardSpacing.space4))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusPill(status = WarrantyStatus.EXPIRING_SOON)
-                    Spacer(Modifier.width(AssetGuardSpacing.space8))
-                    Text(
-                        text = expiringLabel(daysRemaining),
-                        color = tokens.warningContent,
-                        style = NumeralStyles.caption
-                    )
-                }
+                Text(
+                    text = expiringLabel(daysRemaining),
+                    color = tokens.warningContent,
+                    style = NumeralStyles.caption
+                )
             }
         }
     }
@@ -567,35 +566,57 @@ private fun DashboardSkeleton() {
             shape = RoundedCornerShape(AssetGuardSpacing.card),
             border = BorderStroke(AssetGuardBorders.card, tokens.cardBorder)
         ) {
-            Row(
+            Column(
                 modifier = Modifier.padding(AssetGuardSpacing.space16),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
-                        .size(AssetGuardSizes.coverageRing)
-                        .clip(RoundedCornerShape(48.dp))
+                        .size(AssetGuardSizes.coverageRingHero)
+                        .clip(RoundedCornerShape(80.dp))
                         .skeletonShimmer(base, highlight)
                 )
-                Spacer(Modifier.width(AssetGuardSpacing.space16))
-                Column(modifier = Modifier.weight(1f)) {
+                Spacer(Modifier.height(AssetGuardSpacing.space12))
+                Box(
+                    modifier = Modifier
+                        .size(width = 140.dp, height = 17.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .skeletonShimmer(base, highlight)
+                )
+                Spacer(Modifier.height(AssetGuardSpacing.space8))
+                Box(
+                    modifier = Modifier
+                        .size(width = 200.dp, height = 15.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .skeletonShimmer(base, highlight)
+                )
+                Spacer(Modifier.height(AssetGuardSpacing.space12))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(AssetGuardBorders.divider)
+                        .background(tokens.outline)
+                )
+                Spacer(Modifier.height(AssetGuardSpacing.space12))
+                Row(modifier = Modifier.fillMaxWidth()) {
                     Box(
                         modifier = Modifier
-                            .size(width = 120.dp, height = 13.dp)
+                            .weight(1f)
+                            .size(width = 60.dp, height = 15.dp)
                             .clip(RoundedCornerShape(6.dp))
                             .skeletonShimmer(base, highlight)
                     )
-                    Spacer(Modifier.height(AssetGuardSpacing.space8))
                     Box(
                         modifier = Modifier
-                            .size(width = 160.dp, height = 17.dp)
+                            .weight(1f)
+                            .size(width = 60.dp, height = 15.dp)
                             .clip(RoundedCornerShape(6.dp))
                             .skeletonShimmer(base, highlight)
                     )
-                    Spacer(Modifier.height(AssetGuardSpacing.space8))
                     Box(
                         modifier = Modifier
-                            .size(width = 180.dp, height = 15.dp)
+                            .weight(1f)
+                            .size(width = 60.dp, height = 15.dp)
                             .clip(RoundedCornerShape(6.dp))
                             .skeletonShimmer(base, highlight)
                     )

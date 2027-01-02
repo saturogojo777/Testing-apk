@@ -51,6 +51,8 @@ object AssetGuardSizes {
     val thumbnail: Dp = 48.dp
     val coverageRing: Dp = 96.dp
     val coverageRingStroke: Dp = 8.dp
+    val coverageRingHero: Dp = 160.dp
+    val coverageRingStrokeHero: Dp = 12.dp
     val activeIndicatorWidth: Dp = 56.dp
     val activeIndicatorHeight: Dp = 28.dp
     val sheetHandleWidth: Dp = 32.dp
