@@ -118,7 +118,7 @@ class AssetQueriesTest {
     fun `warranty category and currency filters combine`() {
         val assets = listOf(
             asset(id = 1, warrantyEnd = today.plusDays(10), categoryId = 2, currency = "PKR"),
-            asset(id = 2, warrantyEnd = today.plusDays(10), categoryId = 2, currency = "USD"),
+            asset(id = 2, warrantyEnd = today.plusDays(10), categoryId = 1, currency = "PKR"),
             asset(id = 3, warrantyEnd = today.plusDays(60), categoryId = 2, currency = "PKR")
         )
         assertEquals(

@@ -54,7 +54,7 @@ object AssetQueryUtils {
             val matchesCategory = query.categoryId == null || asset.categoryId == query.categoryId
             val matchesCurrency = query.currency.isNullOrBlank() ||
                 asset.currency?.trim()?.equals(query.currency.trim(), ignoreCase = true) == true
-            matchesSearch && matchesWarranty && matchesCurrency
+            matchesSearch && matchesWarranty && matchesCategory && matchesCurrency
         }
 
         return when (query.sort) {
