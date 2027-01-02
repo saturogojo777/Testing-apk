@@ -75,6 +75,65 @@ class AssetQueriesTest {
         assertEquals(listOf(3L, 1L, 2L), ids(assets, AssetQuery(sort = AssetSort.WARRANTY_EXPIRY)))
     }
 
+    @Test
+    fun `currency filter matches only that currency case-insensitively`() {
+        val assets = listOf(
+            asset(id = 1, currency = "USD"),
+            asset(id = 2, currency = "pkr"),
+            asset(id = 3, currency = null),
+            asset(id = 4, currency = " USD ")
+        )
+        // NAME sort pins id order (default NEWEST would reverse these ids).
+        assertEquals(
+            listOf(1L, 4L),
+            ids(assets, AssetQuery(currency = "usd", sort = AssetSort.NAME))
+        )
+        assertEquals(
+            listOf(2L),
+            ids(assets, AssetQuery(currency = "PKR", sort = AssetSort.NAME))
+        )
+        // No currency filter keeps every asset, including blank-currency ones.
+        assertEquals(
+            listOf(1L, 2L, 3L, 4L),
+            ids(assets, AssetQuery(sort = AssetSort.NAME))
+        )
+    }
+
+    @Test
+    fun `present currencies are distinct normalized and sorted`() {
+        val assets = listOf(
+            asset(id = 1, currency = "usd"),
+            asset(id = 2, currency = "PKR"),
+            asset(id = 3, currency = " USD "),
+            asset(id = 4, currency = null),
+            asset(id = 5, currency = "")
+        )
+        assertEquals(
+            listOf("PKR", "USD"),
+            AssetQueryUtils.presentCurrencies(assets)
+        )
+    }
+
+    @Test
+    fun `warranty category and currency filters combine`() {
+        val assets = listOf(
+            asset(id = 1, warrantyEnd = today.plusDays(10), categoryId = 2, currency = "PKR"),
+            asset(id = 2, warrantyEnd = today.plusDays(10), categoryId = 1, currency = "PKR"),
+            asset(id = 3, warrantyEnd = today.plusDays(60), categoryId = 2, currency = "PKR")
+        )
+        assertEquals(
+            listOf(1L),
+            ids(
+                assets,
+                AssetQuery(
+                    warrantyFilter = WarrantyFilter.EXPIRING_SOON,
+                    categoryId = 2,
+                    currency = "PKR"
+                )
+            )
+        )
+    }
+
     private fun ids(assets: List<Asset>, query: AssetQuery): List<Long> =
         AssetQueryUtils.apply(assets, query, today).map { it.id }
 
@@ -84,7 +143,8 @@ class AssetQueriesTest {
         price: Double? = null,
         createdAt: Long = id,
         warrantyEnd: LocalDate? = null,
-        categoryId: Long = 1
+        categoryId: Long = 1,
+        currency: String? = null
     ) = Asset(
         id = id,
         name = name,
@@ -92,6 +152,7 @@ class AssetQueriesTest {
         createdAt = createdAt,
         updatedAt = createdAt,
         categoryId = categoryId,
-        warrantyEnd = FormatUtils.toEpoch(warrantyEnd)
+        warrantyEnd = FormatUtils.toEpoch(warrantyEnd),
+        currency = currency
     )
 }
