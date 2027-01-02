@@ -16,6 +16,7 @@ object Routes {
     const val CURRENCY = "currency"
     const val COMING_SOON = "coming_soon"
     const val RECEIPT_CAPTURE = "receipt_capture"
+    const val RECEIPT_CROP = "receipt_crop"
     const val RECEIPT_REVIEW = "receipt_review"
     const val BARCODE_SCAN = "barcode_scan"
     const val ASSET_DOCUMENTS = "asset_documents"
