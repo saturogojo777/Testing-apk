@@ -67,7 +67,7 @@ import com.assetguard.app.ui.theme.AssetGuardSpacing
 import com.assetguard.app.ui.theme.LocalAssetGuardColors
 import com.assetguard.app.ui.theme.defaultSpatial
 import com.assetguard.app.ui.theme.enterStagger
-import com.assetguard.app.ui.theme.fastSpatial
+import com.assetguard.app.ui.theme.fastSpatialDp
 import com.assetguard.app.ui.theme.pressScale
 
 @Composable
@@ -159,7 +159,7 @@ fun BottomNavigationShell(
             val fabPressed by fabInteractionSource.collectIsPressedAsState()
             val fabCorner by animateDpAsState(
                 targetValue = if (fabPressed) 20.dp else 16.dp,
-                animationSpec = fastSpatial,
+                animationSpec = fastSpatialDp,
                 label = "fabMorph"
             )
             FloatingActionButton(
@@ -215,6 +215,7 @@ fun BottomNavigationShell(
     }
 }
 
+@Composable
 private fun vaultNavColors(
     tokens: com.assetguard.app.ui.theme.AssetGuardColorTokens
 ) = NavigationBarItemDefaults.colors(

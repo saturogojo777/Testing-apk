@@ -8,8 +8,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -30,6 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 
 /**
@@ -46,6 +45,10 @@ val slowSpatial: SpringSpec<Float> = spring(stiffness = 300f, dampingRatio = 0.9
 val fastEffects: SpringSpec<Float> = spring(stiffness = 1000f, dampingRatio = 1f)
 val defaultEffects: SpringSpec<Float> = spring(stiffness = 800f, dampingRatio = 1f)
 val slowEffects: SpringSpec<Float> = spring(stiffness = 500f, dampingRatio = 1f)
+
+/** Dp variants for shape/size morphs (FAB corner radius, indicator size). */
+val fastSpatialDp: SpringSpec<Dp> = spring(stiffness = 800f, dampingRatio = 0.9f)
+val defaultSpatialDp: SpringSpec<Dp> = spring(stiffness = 600f, dampingRatio = 0.9f)
 
 /** Tactile press scale for cards, FAB and list rows. */
 const val PressScale = 0.98f
@@ -161,19 +164,20 @@ fun rememberAnimatedProgress(target: Float): Float {
 fun Modifier.skeletonShimmer(base: Color, highlight: Color): Modifier {
     val reduced = rememberReducedMotion()
     if (reduced) return this.background(base)
-    val transition = rememberInfiniteTransition(label = "skeletonShimmer")
-    val offset by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing)
-        ),
-        label = "skeletonOffset"
-    )
+    val offset = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            offset.snapTo(0f)
+            offset.animateTo(
+                1000f,
+                animationSpec = tween(durationMillis = 1400, easing = FastOutSlowInEasing)
+            )
+        }
+    }
     val brush = Brush.linearGradient(
         colors = listOf(base, highlight, base),
-        startX = offset - 400f,
-        endX = offset + 400f
+        startX = offset.value - 400f,
+        endX = offset.value + 400f
     )
     return this.background(brush)
 }
