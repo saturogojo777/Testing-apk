@@ -174,7 +174,7 @@ fun Modifier.skeletonShimmer(base: Color, highlight: Color): Modifier {
             )
         }
     }
-    val brush = Brush.linearGradient(
+    val brush = Brush.horizontalGradient(
         colors = listOf(base, highlight, base),
         startX = offset.value - 400f,
         endX = offset.value + 400f
