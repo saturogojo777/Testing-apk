@@ -83,10 +83,20 @@ class AssetQueriesTest {
             asset(id = 3, currency = null),
             asset(id = 4, currency = " USD ")
         )
-        assertEquals(listOf(1L, 4L), ids(assets, AssetQuery(currency = "usd")))
-        assertEquals(listOf(2L), ids(assets, AssetQuery(currency = "PKR")))
+        // NAME sort pins id order (default NEWEST would reverse these ids).
+        assertEquals(
+            listOf(1L, 4L),
+            ids(assets, AssetQuery(currency = "usd", sort = AssetSort.NAME))
+        )
+        assertEquals(
+            listOf(2L),
+            ids(assets, AssetQuery(currency = "PKR", sort = AssetSort.NAME))
+        )
         // No currency filter keeps every asset, including blank-currency ones.
-        assertEquals(listOf(1L, 2L, 3L, 4L), ids(assets, AssetQuery()))
+        assertEquals(
+            listOf(1L, 2L, 3L, 4L),
+            ids(assets, AssetQuery(sort = AssetSort.NAME))
+        )
     }
 
     @Test
