@@ -35,4 +35,16 @@ class FormatUtilsTest {
         assertTrue(FormatUtils.formatMoney(1234.5, DisplayCurrency.USD).contains("1,234"))
         assertEquals("—", FormatUtils.formatMoney(null, DisplayCurrency.PKR))
     }
+
+    @Test
+    fun `PKR money formatting keeps a space after the Rs symbol`() {
+        val formatted = FormatUtils.formatMoney(100000.0, DisplayCurrency.PKR)
+        assertTrue(
+            "Expected 'Rs ' or 'PKR ' prefix in: $formatted",
+            formatted.contains("Rs ") || formatted.contains("PKR ")
+        )
+        assertTrue("Symbol glued to amount in: $formatted", !formatted.contains("Rs1"))
+        val negative = FormatUtils.formatMoney(-100000.0, DisplayCurrency.PKR)
+        assertTrue("Symbol glued to amount in: $negative", !negative.contains("Rs1"))
+    }
 }

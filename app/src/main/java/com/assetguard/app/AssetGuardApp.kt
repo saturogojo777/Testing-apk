@@ -87,6 +87,11 @@ import com.assetguard.app.ui.screens.SplashScreen
 import com.assetguard.app.ui.screens.WarrantyScreen
 import com.assetguard.app.ui.theme.AssetGuardTheme
 import com.assetguard.app.ui.theme.ThemeMode
+import com.assetguard.app.ui.theme.assetGuardEnter
+import com.assetguard.app.ui.theme.assetGuardExit
+import com.assetguard.app.ui.theme.assetGuardPopEnter
+import com.assetguard.app.ui.theme.assetGuardPopExit
+import com.assetguard.app.ui.theme.rememberReducedMotion
 import com.assetguard.app.util.BackupException
 import com.assetguard.app.util.FormatUtils
 import com.assetguard.app.util.ReminderEngine
@@ -519,6 +524,7 @@ fun AssetGuardApp(
         }
     }
 
+    val reducedMotion = rememberReducedMotion()
     AssetGuardTheme(themeMode = themeMode) {
         AssetGuardSystemBars(darkTheme = darkTheme)
         Surface(
@@ -529,7 +535,11 @@ fun AssetGuardApp(
                 NavHost(
                     modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
                     navController = navController,
-                    startDestination = Routes.SPLASH
+                    startDestination = Routes.SPLASH,
+                    enterTransition = { assetGuardEnter(reducedMotion) },
+                    exitTransition = { assetGuardExit(reducedMotion) },
+                    popEnterTransition = { assetGuardPopEnter(reducedMotion) },
+                    popExitTransition = { assetGuardPopExit(reducedMotion) }
                 ) {
                     composable(Routes.SPLASH) {
                         SplashScreen(
