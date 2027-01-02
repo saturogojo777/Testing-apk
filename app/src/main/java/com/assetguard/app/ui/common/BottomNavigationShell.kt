@@ -232,23 +232,30 @@ private fun VaultNavIcon(selected: Boolean, icon: ImageVector, description: Stri
         label = "activeIndicatorScale"
     )
     Box(
-        modifier = Modifier
-            .size(
-                width = AssetGuardSizes.activeIndicatorWidth,
-                height = AssetGuardSizes.activeIndicatorHeight
-            )
-            .graphicsLayer {
-                this.alpha = alpha
-                scaleX = scale
-                scaleY = scale
-            }
-            .background(tokens.primaryContainer, RoundedCornerShape(AssetGuardSpacing.pill)),
+        modifier = Modifier.size(
+            width = AssetGuardSizes.activeIndicatorWidth,
+            height = AssetGuardSizes.activeIndicatorHeight
+        ),
         contentAlignment = Alignment.Center
     ) {
+        // The fade/scale applies ONLY to the pill highlight layer. The icon
+        // below must never inherit it: wrapping the icon in alpha=0 made
+        // every unselected tab icon invisible (real-device bug).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    this.alpha = alpha
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .background(tokens.primaryContainer, RoundedCornerShape(AssetGuardSpacing.pill))
+        )
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = if (selected) tokens.primary else tokens.textSecondary
+            tint = if (selected) tokens.primary else tokens.textSecondary,
+            modifier = Modifier.size(24.dp)
         )
     }
 }
