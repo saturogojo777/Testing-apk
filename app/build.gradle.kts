@@ -14,8 +14,8 @@ android {
         applicationId = "com.assetguard.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0-phase5"
+        versionCode = 4
+        versionName = "1.0-phase6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -67,6 +67,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     sourceSets {

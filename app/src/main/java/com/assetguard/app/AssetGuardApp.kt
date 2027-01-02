@@ -76,6 +76,7 @@ import com.assetguard.app.ui.screens.ExportScreen
 import com.assetguard.app.ui.screens.NotificationsScreen
 import com.assetguard.app.ui.screens.OnboardingScreen
 import com.assetguard.app.ui.screens.ReceiptCaptureScreen
+import com.assetguard.app.ui.screens.ReceiptCropScreen
 import com.assetguard.app.ui.screens.ReceiptReviewScreen
 import com.assetguard.app.ui.screens.ReminderDetailScreen
 import com.assetguard.app.ui.screens.ReminderRulesScreen
@@ -116,6 +117,7 @@ fun AssetGuardApp(
     var dateFormat by remember { mutableStateOf(preferences.dateFormat) }
     var barcodeDraft by remember { mutableStateOf<BarcodeDraft?>(null) }
     var receiptDraft by remember { mutableStateOf<ReceiptDraft?>(null) }
+    var pendingReceiptCropPath by remember { mutableStateOf<String?>(null) }
     var activeReceiptCapture by remember { mutableStateOf<ReceiptCapture?>(null) }
     var scanOrigin by remember { mutableStateOf("global") }
     var receiptOrigin by remember { mutableStateOf("global") }
@@ -148,6 +150,18 @@ fun AssetGuardApp(
     val allReminders by allRemindersFlow.collectAsState(initial = null)
     val allDocumentsFlow: Flow<List<Document>?> = repository.allDocuments
     val allDocuments by allDocumentsFlow.collectAsState(initial = null)
+    // Phase 6: first attached image document's private thumbnail per asset.
+    val thumbnailPaths = remember(allDocuments, documentStore) {
+        val byAsset = allDocuments.orEmpty()
+            .filter { documentStore.isImage(it.uri) }
+            .groupBy { it.assetId }
+        buildMap<Long, String> {
+            byAsset.forEach { (assetId, docs) ->
+                val first = docs.minByOrNull { it.id } ?: return@forEach
+                documentStore.thumbnailFor(first.uri)?.let { put(assetId, it) }
+            }
+        }
+    }
     val systemDarkTheme = isSystemInDarkTheme()
     val darkTheme = when (themeMode) {
         ThemeMode.LIGHT -> false
@@ -570,7 +584,8 @@ fun AssetGuardApp(
                             onSettings = { navigateTab(Routes.SETTINGS) },
                             onAddAsset = { openAddAsset() },
                             onAssetClick = { openAssetDetail(it) },
-                            onSearch = { openSearch() }
+                            onSearch = { openSearch() },
+                            thumbnailPaths = thumbnailPaths
                         )
                     }
                     composable(Routes.ASSETS) {
@@ -586,7 +601,8 @@ fun AssetGuardApp(
                             onSettings = { navigateTab(Routes.SETTINGS) },
                             onAddAsset = { openAddAsset() },
                             onAssetClick = { openAssetDetail(it) },
-                            onSearch = { openSearch() }
+                            onSearch = { openSearch() },
+                            thumbnailPaths = thumbnailPaths
                         )
                     }
                     composable(Routes.SEARCH) {
@@ -596,7 +612,8 @@ fun AssetGuardApp(
                             displayCurrency = displayCurrency,
                             dateFormat = dateFormat,
                             onBack = { navController.popBackStack() },
-                            onAssetClick = { openAssetDetail(it) }
+                            onAssetClick = { openAssetDetail(it) },
+                            thumbnailPaths = thumbnailPaths
                         )
                     }
                     composable(
@@ -611,6 +628,12 @@ fun AssetGuardApp(
                         val events by eventsFlow.collectAsState(initial = emptyList())
                         val documentsFlow = remember(assetId) { repository.documentsForAsset(assetId) }
                         val documents by documentsFlow.collectAsState(initial = emptyList())
+                        val heroImagePath = remember(documents) {
+                            documents
+                                .filter { documentStore.isImage(it.uri) }
+                                .minByOrNull { it.id }
+                                ?.uri
+                        }
                         AssetPassportScreen(
                             asset = asset,
                             events = events,
@@ -621,6 +644,7 @@ fun AssetGuardApp(
                             onEdit = { openEditAsset(assetId) },
                             onDelete = { deleteAssetWithUndo(it) },
                             documents = documents,
+                            heroImagePath = heroImagePath,
                             onDocuments = { navController.navigate(Routes.assetDocuments(assetId)) },
                             onWarranty = { navController.navigate(Routes.warranty(assetId)) },
                             onExport = { navController.navigate(Routes.exportAsset(assetId)) }
@@ -677,6 +701,12 @@ fun AssetGuardApp(
                         val asset = assets?.firstOrNull { it.id == assetId }
                         val documentsFlow = remember(assetId) { repository.documentsForAsset(assetId) }
                         val documents by documentsFlow.collectAsState(initial = emptyList())
+                        val heroImagePath = remember(documents) {
+                            documents
+                                .filter { documentStore.isImage(it.uri) }
+                                .minByOrNull { it.id }
+                                ?.uri
+                        }
                         DocumentsScreen(
                             asset = asset,
                             documents = documents,
@@ -715,11 +745,29 @@ fun AssetGuardApp(
                     composable(Routes.RECEIPT_CAPTURE) {
                         ReceiptCaptureScreen(
                             onBack = { navController.popBackStack() },
-                            onReview = { capture ->
-                                activeReceiptCapture = capture
-                                navController.navigate(Routes.RECEIPT_REVIEW)
+                            onImageReady = { path ->
+                                pendingReceiptCropPath = path
+                                navController.navigate(Routes.RECEIPT_CROP)
                             }
                         )
+                    }
+                    composable(Routes.RECEIPT_CROP) {
+                        val cropPath = pendingReceiptCropPath
+                        if (cropPath != null) {
+                            ReceiptCropScreen(
+                                imagePath = cropPath,
+                                onBack = {
+                                    pendingReceiptCropPath = null
+                                    java.io.File(cropPath).delete()
+                                    navController.popBackStack()
+                                },
+                                onReview = { capture ->
+                                    activeReceiptCapture = capture
+                                    pendingReceiptCropPath = null
+                                    navController.navigate(Routes.RECEIPT_REVIEW)
+                                }
+                            )
+                        }
                     }
                     composable(Routes.RECEIPT_REVIEW) {
                         val capture = activeReceiptCapture
