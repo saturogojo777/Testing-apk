@@ -104,42 +104,54 @@ fun BottomNavigationShell(
                         selected = selectedRoute == Routes.DASHBOARD,
                         onClick = onDashboard,
                         icon = {
-                            Icon(Icons.Outlined.Home, contentDescription = "Dashboard")
+                            VaultNavIcon(
+                                selected = selectedRoute == Routes.DASHBOARD,
+                                icon = Icons.Outlined.Home,
+                                description = "Dashboard"
+                            )
                         },
                         label = { BottomNavigationLabel("Dashboard") },
-                        colors = vaultNavColors(),
-                        indicator = { ActiveIndicatorPill(selectedRoute == Routes.DASHBOARD) }
+                        colors = vaultNavColors(tokens)
                     )
                     NavigationBarItem(
                         selected = selectedRoute == Routes.ASSETS,
                         onClick = onAssets,
                         icon = {
-                            Icon(Icons.Outlined.Inventory2, contentDescription = "Assets")
+                            VaultNavIcon(
+                                selected = selectedRoute == Routes.ASSETS,
+                                icon = Icons.Outlined.Inventory2,
+                                description = "Assets"
+                            )
                         },
                         label = { BottomNavigationLabel("Assets") },
-                        colors = vaultNavColors(),
-                        indicator = { ActiveIndicatorPill(selectedRoute == Routes.ASSETS) }
+                        colors = vaultNavColors(tokens)
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     NavigationBarItem(
                         selected = selectedRoute == Routes.REMINDERS,
                         onClick = onReminders,
                         icon = {
-                            Icon(Icons.Outlined.Notifications, contentDescription = "Reminders")
+                            VaultNavIcon(
+                                selected = selectedRoute == Routes.REMINDERS,
+                                icon = Icons.Outlined.Notifications,
+                                description = "Reminders"
+                            )
                         },
                         label = { BottomNavigationLabel("Reminders") },
-                        colors = vaultNavColors(),
-                        indicator = { ActiveIndicatorPill(selectedRoute == Routes.REMINDERS) }
+                        colors = vaultNavColors(tokens)
                     )
                     NavigationBarItem(
                         selected = selectedRoute == Routes.SETTINGS,
                         onClick = onSettings,
                         icon = {
-                            Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+                            VaultNavIcon(
+                                selected = selectedRoute == Routes.SETTINGS,
+                                icon = Icons.Outlined.Settings,
+                                description = "Settings"
+                            )
                         },
                         label = { BottomNavigationLabel("Settings") },
-                        colors = vaultNavColors(),
-                        indicator = { ActiveIndicatorPill(selectedRoute == Routes.SETTINGS) }
+                        colors = vaultNavColors(tokens)
                     )
                 }
             }
@@ -203,17 +215,19 @@ fun BottomNavigationShell(
     }
 }
 
-@Composable
-private fun vaultNavColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = LocalAssetGuardColors.current.primary,
-    selectedTextColor = LocalAssetGuardColors.current.primary,
-    unselectedIconColor = LocalAssetGuardColors.current.textSecondary,
-    unselectedTextColor = LocalAssetGuardColors.current.textSecondary,
-    indicatorColor = LocalAssetGuardColors.current.primaryContainer
+private fun vaultNavColors(
+    tokens: com.assetguard.app.ui.theme.AssetGuardColorTokens
+) = NavigationBarItemDefaults.colors(
+    selectedIconColor = tokens.primary,
+    selectedTextColor = tokens.primary,
+    unselectedIconColor = tokens.textSecondary,
+    unselectedTextColor = tokens.textSecondary,
+    // Custom animated pill in VaultNavIcon; suppress the built-in indicator.
+    indicatorColor = androidx.compose.ui.graphics.Color.Transparent
 )
 
 @Composable
-private fun ActiveIndicatorPill(selected: Boolean) {
+private fun VaultNavIcon(selected: Boolean, icon: ImageVector, description: String) {
     val tokens = LocalAssetGuardColors.current
     val alpha by animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
@@ -236,8 +250,15 @@ private fun ActiveIndicatorPill(selected: Boolean) {
                 scaleX = scale
                 scaleY = scale
             }
-            .background(tokens.primaryContainer, RoundedCornerShape(AssetGuardSpacing.pill))
-    )
+            .background(tokens.primaryContainer, RoundedCornerShape(AssetGuardSpacing.pill)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = if (selected) tokens.primary else tokens.textSecondary
+        )
+    }
 }
 
 @Composable
