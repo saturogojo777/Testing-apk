@@ -1,6 +1,7 @@
 package com.assetguard.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,13 +26,11 @@ import com.assetguard.app.ui.theme.AssetGuardBorders
 import com.assetguard.app.ui.theme.AssetGuardSpacing
 import com.assetguard.app.ui.theme.DarkTokens
 import com.assetguard.app.ui.theme.LocalAssetGuardColors
-import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(onRoutingComplete: () -> Unit) {
     val tokens = LocalAssetGuardColors.current
     LaunchedEffect(Unit) {
-        delay(300L)
         onRoutingComplete()
     }
     // AG monogram synced to the launcher: Royal Blue on Deep Navy.
@@ -40,7 +39,9 @@ fun SplashScreen(onRoutingComplete: () -> Unit) {
     val monogramBackground = if (isDark) tokens.surface else Color(0xFF0F172A)
     val monogramForeground = Color(0xFF60A5FA)
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(tokens.bg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {

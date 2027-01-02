@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import com.assetguard.app.data.local.Asset
 import com.assetguard.app.data.local.Category
 import com.assetguard.app.navigation.Routes
-import com.assetguard.app.ui.common.AssetListItem
 import com.assetguard.app.ui.common.BottomNavigationShell
 import com.assetguard.app.ui.common.ThumbnailImage
 import com.assetguard.app.ui.theme.AssetGuardBorders
@@ -147,12 +146,22 @@ fun DashboardScreen(
                 )
                 SectionTitle("Expiring soon")
                 if (stats.expiringSoon.isEmpty()) {
-                    Text(
-                        text = "No warranties expiring within 30 days.",
-                        color = tokens.textSecondary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(horizontal = AssetGuardSpacing.space16, vertical = AssetGuardSpacing.space8)
-                    )
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AssetGuardSpacing.space16)
+                            .enterStagger(2),
+                        color = tokens.surface,
+                        shape = RoundedCornerShape(AssetGuardSpacing.card),
+                        border = BorderStroke(AssetGuardBorders.card, tokens.cardBorder)
+                    ) {
+                        Text(
+                            text = "No warranties expiring within 30 days.",
+                            color = tokens.textSecondary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(AssetGuardSpacing.space16)
+                        )
+                    }
                 } else {
                     val today = LocalDate.now()
                     stats.expiringSoon.take(3).forEachIndexed { index, asset ->
@@ -182,16 +191,40 @@ fun DashboardScreen(
                     }
                 }
                 SectionTitle("Recent assets")
-                stats.recentAssets.take(3).forEachIndexed { index, asset ->
-                    AssetListItem(
-                        asset = asset,
-                        categoryName = categoryName(asset, categories),
-                        displayCurrency = displayCurrency,
-                        dateFormat = dateFormat,
-                        onClick = { onAssetClick(asset.id) },
-                        thumbnailPath = thumbnailPaths[asset.id]
-                    )
-                    Spacer(Modifier.height(AssetGuardSpacing.space8))
+                val recentAssets = stats.recentAssets.take(3)
+                if (recentAssets.isNotEmpty()) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AssetGuardSpacing.space16)
+                            .enterStagger(5),
+                        color = tokens.surface,
+                        shape = RoundedCornerShape(AssetGuardSpacing.card),
+                        border = BorderStroke(AssetGuardBorders.card, tokens.cardBorder)
+                    ) {
+                        Column {
+                            recentAssets.forEachIndexed { index, asset ->
+                                if (index > 0) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            // Inset aligns with row text: 12dp pad + 48dp thumb + 12dp gap.
+                                            .padding(start = 72.dp)
+                                            .height(AssetGuardBorders.divider)
+                                            .background(tokens.outline)
+                                    )
+                                }
+                                RecentAssetRow(
+                                    asset = asset,
+                                    categoryName = categoryName(asset, categories),
+                                    displayCurrency = displayCurrency,
+                                    dateFormat = dateFormat,
+                                    onClick = { onAssetClick(asset.id) },
+                                    thumbnailPath = thumbnailPaths[asset.id]
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -503,6 +536,90 @@ private fun expiringLabel(days: Long?): String = when (days) {
     0L -> "Expires today"
     1L -> "Expires tomorrow"
     else -> "Expires in $days days"
+}
+
+/**
+ * Dense recent-assets row for the single grouped dashboard card (Mockup 01):
+ * same information as the standalone AssetListItem card,
+ * card, without per-asset card chrome — rows are stacked inside one bordered
+ * surface separated by hairline dividers.
+ */
+@Composable
+private fun RecentAssetRow(
+    asset: Asset,
+    categoryName: String,
+    displayCurrency: DisplayCurrency,
+    dateFormat: DateFormat,
+    onClick: () -> Unit,
+    thumbnailPath: String?
+) {
+    val tokens = LocalAssetGuardColors.current
+    val evaluation = WarrantyUtils.evaluate(
+        FormatUtils.fromEpoch(asset.warrantyEnd),
+        LocalDate.now()
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(AssetGuardSpacing.space12),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(AssetGuardSizes.thumbnail)
+                .clip(RoundedCornerShape(AssetGuardSpacing.input))
+                .background(tokens.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            ThumbnailImage(path = thumbnailPath, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                    imageVector = Icons.Outlined.Inventory2,
+                    contentDescription = null,
+                    tint = tokens.primary
+                )
+            }
+        }
+        Spacer(Modifier.width(AssetGuardSpacing.space12))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = asset.name,
+                color = tokens.textPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = listOfNotNull(asset.brand.takeIf { it.isNotBlank() }, categoryName)
+                    .joinToString(" · "),
+                color = tokens.textSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(AssetGuardSpacing.space4))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusPill(status = evaluation.status)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = FormatUtils.formatMoney(
+                        asset.purchasePrice,
+                        DisplayCurrency.fromCode(asset.currency) ?: displayCurrency
+                    ),
+                    color = tokens.textPrimary,
+                    style = MaterialTheme.typography.titleSmall.tnum(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = "Purchased ${FormatUtils.formatDate(asset.purchaseDate, dateFormat)}",
+                color = tokens.textSecondary,
+                style = MaterialTheme.typography.bodySmall.tnum()
+            )
+        }
+    }
 }
 
 @Composable

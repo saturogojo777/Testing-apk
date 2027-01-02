@@ -2,7 +2,6 @@
 
 package com.assetguard.app.ui.common
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,12 +36,10 @@ import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,12 +58,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.assetguard.app.navigation.Routes
 import com.assetguard.app.ui.theme.AssetGuardBorders
+import com.assetguard.app.ui.theme.AssetGuardElevation
 import com.assetguard.app.ui.theme.AssetGuardSizes
 import com.assetguard.app.ui.theme.AssetGuardSpacing
 import com.assetguard.app.ui.theme.LocalAssetGuardColors
 import com.assetguard.app.ui.theme.defaultSpatial
 import com.assetguard.app.ui.theme.enterStagger
-import com.assetguard.app.ui.theme.fastSpatialDp
 import com.assetguard.app.ui.theme.pressScale
 
 @Composable
@@ -94,74 +90,52 @@ fun BottomNavigationShell(
                         .height(AssetGuardBorders.divider)
                         .background(tokens.outline)
                 )
-                NavigationBar(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = tokens.surface,
-                    tonalElevation = 0.dp,
-                    windowInsets = WindowInsets(0, 0, 0, 0)
+                    color = tokens.surface,
+                    tonalElevation = 0.dp
                 ) {
-                    NavigationBarItem(
-                        selected = selectedRoute == Routes.DASHBOARD,
-                        onClick = onDashboard,
-                        icon = {
-                            VaultNavIcon(
-                                selected = selectedRoute == Routes.DASHBOARD,
-                                icon = Icons.Outlined.Home,
-                                description = "Dashboard"
-                            )
-                        },
-                        label = { BottomNavigationLabel("Dashboard") },
-                        colors = vaultNavColors(tokens)
-                    )
-                    NavigationBarItem(
-                        selected = selectedRoute == Routes.ASSETS,
-                        onClick = onAssets,
-                        icon = {
-                            VaultNavIcon(
-                                selected = selectedRoute == Routes.ASSETS,
-                                icon = Icons.Outlined.Inventory2,
-                                description = "Assets"
-                            )
-                        },
-                        label = { BottomNavigationLabel("Assets") },
-                        colors = vaultNavColors(tokens)
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    NavigationBarItem(
-                        selected = selectedRoute == Routes.REMINDERS,
-                        onClick = onReminders,
-                        icon = {
-                            VaultNavIcon(
-                                selected = selectedRoute == Routes.REMINDERS,
-                                icon = Icons.Outlined.Notifications,
-                                description = "Reminders"
-                            )
-                        },
-                        label = { BottomNavigationLabel("Reminders") },
-                        colors = vaultNavColors(tokens)
-                    )
-                    NavigationBarItem(
-                        selected = selectedRoute == Routes.SETTINGS,
-                        onClick = onSettings,
-                        icon = {
-                            VaultNavIcon(
-                                selected = selectedRoute == Routes.SETTINGS,
-                                icon = Icons.Outlined.Settings,
-                                description = "Settings"
-                            )
-                        },
-                        label = { BottomNavigationLabel("Settings") },
-                        colors = vaultNavColors(tokens)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(AssetGuardSizes.bottomNavHeight)
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        VaultNavTab(
+                            selected = selectedRoute == Routes.DASHBOARD,
+                            onClick = onDashboard,
+                            icon = Icons.Outlined.Home,
+                            label = "Dashboard",
+                            modifier = Modifier.weight(1f)
+                        )
+                        VaultNavTab(
+                            selected = selectedRoute == Routes.ASSETS,
+                            onClick = onAssets,
+                            icon = Icons.Outlined.Inventory2,
+                            label = "Assets",
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        VaultNavTab(
+                            selected = selectedRoute == Routes.REMINDERS,
+                            onClick = onReminders,
+                            icon = Icons.Outlined.Notifications,
+                            label = "Reminders",
+                            modifier = Modifier.weight(1f)
+                        )
+                        VaultNavTab(
+                            selected = selectedRoute == Routes.SETTINGS,
+                            onClick = onSettings,
+                            icon = Icons.Outlined.Settings,
+                            label = "Settings",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
             val fabInteractionSource = remember { MutableInteractionSource() }
             val fabPressed by fabInteractionSource.collectIsPressedAsState()
-            val fabCorner by animateDpAsState(
-                targetValue = if (fabPressed) 20.dp else 16.dp,
-                animationSpec = fastSpatialDp,
-                label = "fabMorph"
-            )
             FloatingActionButton(
                 onClick = { addSheetVisible = true },
                 interactionSource = fabInteractionSource,
@@ -170,9 +144,13 @@ fun BottomNavigationShell(
                     .offset(y = (-24).dp)
                     .size(AssetGuardSizes.fab)
                     .pressScale(fabPressed),
-                shape = RoundedCornerShape(fabCorner),
+                shape = CircleShape,
                 containerColor = tokens.primary,
-                contentColor = tokens.onPrimary
+                contentColor = tokens.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(
+                    tonalElevation = 0.dp,
+                    shadowElevation = AssetGuardElevation.fab
+                )
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Add,
@@ -216,25 +194,39 @@ fun BottomNavigationShell(
 }
 
 @Composable
-private fun vaultNavColors(
-    tokens: com.assetguard.app.ui.theme.AssetGuardColorTokens
-) = NavigationBarItemDefaults.colors(
-    selectedIconColor = tokens.primary,
-    selectedTextColor = tokens.primary,
-    unselectedIconColor = tokens.textSecondary,
-    unselectedTextColor = tokens.textSecondary,
-    // Custom animated pill in VaultNavIcon; suppress the built-in indicator.
-    indicatorColor = androidx.compose.ui.graphics.Color.Transparent
-)
+private fun VaultNavTab(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalAssetGuardColors.current
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier = modifier
+            .height(AssetGuardSizes.bottomNavHeight)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+    ) {
+        VaultNavIcon(selected = selected, icon = icon, description = label)
+        BottomNavigationLabel(
+            text = label,
+            color = if (selected) tokens.primary else tokens.textSecondary
+        )
+    }
+}
 
 @Composable
 private fun VaultNavIcon(selected: Boolean, icon: ImageVector, description: String) {
     val tokens = LocalAssetGuardColors.current
-    val alpha by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = defaultSpatial,
-        label = "activeIndicatorAlpha"
-    )
+    // No alpha crossfade: the outgoing pill snaps off instantly and only the
+    // incoming pill scales in, so tab switches never smudge a translucent
+    // oval across the inactive tabs. (Real-device video, bug 2.)
+    val alpha = if (selected) 1f else 0f
     val scale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.85f,
         animationSpec = defaultSpatial,
@@ -263,9 +255,10 @@ private fun VaultNavIcon(selected: Boolean, icon: ImageVector, description: Stri
 }
 
 @Composable
-private fun BottomNavigationLabel(text: String) {
+private fun BottomNavigationLabel(text: String, color: androidx.compose.ui.graphics.Color) {
     Text(
         text = text,
+        color = color,
         maxLines = 1,
         softWrap = false,
         overflow = TextOverflow.Ellipsis,

@@ -34,11 +34,19 @@ enum class DateFormat(val pattern: String, val label: String) {
 
 /** Pure formatting and date conversion helpers shared by all Phase 2 screens. */
 object FormatUtils {
+    /**
+     * Matches a letter currency symbol glued straight onto the amount
+     * (Android ICU can render PKR as `Rs100,000.00`); already-spaced output
+     * such as `Rs 100,000.00` or `$1,234.50` is left untouched.
+     */
+    private val gluedCurrencySymbol = Regex("""^([^\d]*[A-Za-z])(?=\d)""")
+
     fun formatMoney(value: Double?, currency: DisplayCurrency): String {
         if (value == null || !value.isFinite()) return "—"
         val formatter = NumberFormat.getCurrencyInstance(currency.locale)
         formatter.currency = Currency.getInstance(currency.code)
-        return formatter.format(value)
+        val formatted = formatter.format(value)
+        return gluedCurrencySymbol.replace(formatted) { it.groupValues[1] + " " }
     }
 
     fun formatDate(

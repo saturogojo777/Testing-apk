@@ -36,9 +36,16 @@ import androidx.compose.ui.unit.dp
 import com.assetguard.app.util.WarrantyStatus
 
 /**
- * Semantic status pill in the Royal Blue / semantic palette. Text uses the
- * WCAG-AA `*Content` tokens; fills stay vivid for graphics. Outline icons
- * only, 1dp content-tinted border, pill shape.
+ * Calm Fintech Vault status pill: the vivid semantic colour at 16% alpha
+ * over the card surface with a high-contrast AA text/icon tint and a 1dp
+ * tinted border. (Real-device polish, bug 5 — replaces the loud solid
+ * containers.) Text tints are deliberately darker/lighter than the `*Content`
+ * tokens where the 16% tint would drop below 4.5:1, verified pairs:
+ * Light — `#166534` on `success@16%`/`#FFFFFF` 5.96:1 · `#92400E` on
+ * `warning@16%` 6.25:1 · `#B91C1C` on `danger@16%` 5.02:1 · `#475569` on
+ * `textSecondary@16%` 5.95:1. Dark — `#4ADE80` 5.90:1 · `#FBBF24` 6.58:1 ·
+ * `#FCA5A5` on `danger@16%`/`#1E293B` 6.09:1 · `#CBD5E1` on neutral tint 7.40:1.
+ * Outline icons only, pill shape.
  */
 @Composable
 fun StatusPill(
@@ -46,22 +53,43 @@ fun StatusPill(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAssetGuardColors.current
-    val (container, content, label, icon) = when (status) {
+    val isDark = tokens.bg == DarkTokens.bg
+    val (tint, content, label, icon) = when (status) {
         WarrantyStatus.UNDER_WARRANTY ->
-            Quad(tokens.successContainer, tokens.successContent, "Under warranty", Icons.Outlined.CheckCircle)
+            Quad(
+                tokens.success,
+                if (isDark) tokens.successContent else androidx.compose.ui.graphics.Color(0xFF166534),
+                "Under warranty",
+                Icons.Outlined.CheckCircle
+            )
         WarrantyStatus.EXPIRING_SOON ->
-            Quad(tokens.warningContainer, tokens.warningContent, "Expiring soon", Icons.Outlined.Warning)
+            Quad(
+                tokens.warning,
+                if (isDark) tokens.warningContent else androidx.compose.ui.graphics.Color(0xFF92400E),
+                "Expiring soon",
+                Icons.Outlined.Warning
+            )
         WarrantyStatus.EXPIRED ->
-            Quad(tokens.dangerContainer, tokens.dangerContent, "Expired", Icons.Outlined.Error)
+            Quad(
+                tokens.danger,
+                if (isDark) androidx.compose.ui.graphics.Color(0xFFFCA5A5) else androidx.compose.ui.graphics.Color(0xFFB91C1C),
+                "Expired",
+                Icons.Outlined.Error
+            )
         WarrantyStatus.NO_WARRANTY ->
-            Quad(tokens.surfaceVariant, tokens.textSecondary, "No warranty", Icons.Outlined.HelpOutline)
+            Quad(
+                tokens.textSecondary,
+                if (isDark) androidx.compose.ui.graphics.Color(0xFFCBD5E1) else tokens.textSecondary,
+                "No warranty",
+                Icons.Outlined.HelpOutline
+            )
     }
     Surface(
         modifier = modifier,
-        color = container,
+        color = tint.copy(alpha = 0.16f),
         contentColor = content,
         shape = RoundedCornerShape(AssetGuardSpacing.pill),
-        border = BorderStroke(AssetGuardBorders.hairline, content.copy(alpha = 0.25f))
+        border = BorderStroke(AssetGuardBorders.hairline, content.copy(alpha = 0.55f))
     ) {
         Row(
             modifier = Modifier.padding(
@@ -85,7 +113,7 @@ fun StatusPill(
 }
 
 private data class Quad(
-    val container: androidx.compose.ui.graphics.Color,
+    val tint: androidx.compose.ui.graphics.Color,
     val content: androidx.compose.ui.graphics.Color,
     val label: String,
     val icon: ImageVector
