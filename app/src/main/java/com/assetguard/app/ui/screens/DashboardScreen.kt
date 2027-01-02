@@ -1,6 +1,10 @@
 package com.assetguard.app.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,18 +14,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.assetguard.app.data.local.Asset
@@ -29,12 +44,26 @@ import com.assetguard.app.data.local.Category
 import com.assetguard.app.navigation.Routes
 import com.assetguard.app.ui.common.AssetListItem
 import com.assetguard.app.ui.common.BottomNavigationShell
+import com.assetguard.app.ui.common.ThumbnailImage
+import com.assetguard.app.ui.theme.AssetGuardBorders
+import com.assetguard.app.ui.theme.AssetGuardSizes
+import com.assetguard.app.ui.theme.AssetGuardSpacing
 import com.assetguard.app.ui.theme.EmptyState
 import com.assetguard.app.ui.theme.LocalAssetGuardColors
+import com.assetguard.app.ui.theme.NumeralStyles
+import com.assetguard.app.ui.theme.StatusPill
+import com.assetguard.app.ui.theme.enterStagger
+import com.assetguard.app.ui.theme.pressScale
+import com.assetguard.app.ui.theme.rememberAnimatedPercent
+import com.assetguard.app.ui.theme.rememberAnimatedProgress
+import com.assetguard.app.ui.theme.skeletonShimmer
+import com.assetguard.app.ui.theme.tnum
 import com.assetguard.app.util.DashboardStatsCalculator
 import com.assetguard.app.util.DateFormat
 import com.assetguard.app.util.DisplayCurrency
 import com.assetguard.app.util.FormatUtils
+import com.assetguard.app.util.WarrantyStatus
+import com.assetguard.app.util.WarrantyUtils
 import java.time.LocalDate
 
 @Composable
@@ -63,15 +92,38 @@ fun DashboardScreen(
         onSettings = onSettings
     ) {
         if (assets == null) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+            DashboardSkeleton()
+        } else if (assets.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 96.dp)
             ) {
-                CircularProgressIndicator()
+                DashboardHeader(onSearch = onSearch)
+                EmptyState(
+                    title = "No assets yet",
+                    body = "Add your first asset to start your warranty vault.",
+                    actionLabel = "Add asset",
+                    onAction = onAddAsset,
+                    icon = Icons.Outlined.Inventory2
+                )
             }
         } else {
             val stats = remember(assets) {
                 DashboardStatsCalculator.calculate(assets, LocalDate.now())
+            }
+            val breakdown = remember(assets) {
+                val today = LocalDate.now()
+                val evaluations = assets.map {
+                    WarrantyUtils.evaluate(FormatUtils.fromEpoch(it.warrantyEnd), today).status
+                }
+                Breakdown(
+                    underWarranty = evaluations.count { it == WarrantyStatus.UNDER_WARRANTY },
+                    expiringSoon = evaluations.count { it == WarrantyStatus.EXPIRING_SOON },
+                    expired = evaluations.count { it == WarrantyStatus.EXPIRED },
+                    noWarranty = evaluations.count { it == WarrantyStatus.NO_WARRANTY }
+                )
             }
             Column(
                 modifier = Modifier
@@ -79,143 +131,209 @@ fun DashboardScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 96.dp)
             ) {
-                Row(
+                DashboardHeader(onSearch = onSearch)
+                CoverageCard(
+                    percent = stats.underWarrantyPercent,
+                    totalAssets = stats.totalAssets,
+                    breakdown = breakdown,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Dashboard",
-                        color = tokens.textPrimary,
-                        style = MaterialTheme.typography.displaySmall,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = onSearch) {
-                        Text("Search")
-                    }
-                }
-                Text(
-                    text = "Your on-device asset overview",
-                    color = tokens.textSecondary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                        .padding(horizontal = AssetGuardSpacing.space16)
+                        .enterStagger(0)
                 )
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StatCard(
-                        label = "Assets",
-                        value = stats.totalAssets.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatCard(
-                        label = if (stats.hasMixedCurrencies) "Mixed currencies" else "Total value",
-                        value = when {
-                            stats.totalsByCurrency.isEmpty() -> "—"
-                            stats.hasMixedCurrencies -> "${stats.totalsByCurrency.size} currencies"
-                            else -> stats.totalsByCurrency.entries.first().let { (code, total) ->
-                                DisplayCurrency.fromCode(code)?.let {
-                                    FormatUtils.formatMoney(total, it)
-                                } ?: "$code ${"%.2f".format(total)}"
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (stats.totalsByCurrency.isNotEmpty()) {
-                    Text(
-                        text = "Totals by currency",
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                    stats.totalsByCurrency.forEach { (code, total) ->
-                        Text(
-                            text = "$code  ${formatCurrencyTotal(code, total)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-                        )
-                    }
-                    if (stats.hasMixedCurrencies) {
-                        Text(
-                            text = "Mixed currencies — totals are not converted or combined.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    StatCard(
-                        label = "Under warranty",
-                        value = "${stats.underWarrantyPercent}%",
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(AssetGuardSpacing.space12))
+                TotalsCard(
+                    totalsByCurrency = stats.totalsByCurrency,
+                    hasMixedCurrencies = stats.hasMixedCurrencies,
+                    modifier = Modifier
+                        .padding(horizontal = AssetGuardSpacing.space16)
+                        .enterStagger(1)
+                )
+                Spacer(Modifier.height(AssetGuardSpacing.space12))
                 Button(
                     onClick = onAddAsset,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .heightIn(min = 48.dp)
+                        .padding(horizontal = AssetGuardSpacing.space16)
+                        .heightIn(min = AssetGuardSizes.touchTarget),
+                    shape = RoundedCornerShape(AssetGuardSpacing.button),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tokens.primary,
+                        contentColor = tokens.onPrimary
+                    )
                 ) {
                     Text("Add asset")
                 }
-                TextButton(
-                    onClick = onAssets,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    Text("View all assets")
-                }
-
                 SectionTitle("Expiring soon")
                 if (stats.expiringSoon.isEmpty()) {
                     Text(
                         text = "No warranties expiring within 30 days.",
                         color = tokens.textSecondary,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = AssetGuardSpacing.space16, vertical = AssetGuardSpacing.space8)
                     )
                 } else {
-                    stats.expiringSoon.take(3).forEach { asset ->
-                        AssetListItem(
+                    val today = LocalDate.now()
+                    stats.expiringSoon.take(3).forEachIndexed { index, asset ->
+                        val days = WarrantyUtils.evaluate(
+                            FormatUtils.fromEpoch(asset.warrantyEnd),
+                            today
+                        ).daysRemaining
+                        ExpiringSoonRow(
                             asset = asset,
                             categoryName = categoryName(asset, categories),
-                            displayCurrency = displayCurrency,
-                            dateFormat = dateFormat,
+                            daysRemaining = days,
                             onClick = { onAssetClick(asset.id) },
-                            thumbnailPath = thumbnailPaths[asset.id]
+                            thumbnailPath = thumbnailPaths[asset.id],
+                            modifier = Modifier
+                                .padding(horizontal = AssetGuardSpacing.space16)
+                                .enterStagger(2 + index)
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(AssetGuardSpacing.space8))
+                    }
+                    if (stats.expiringSoon.size > 3) {
+                        TextButton(
+                            onClick = onAssets,
+                            modifier = Modifier.padding(horizontal = AssetGuardSpacing.space16)
+                        ) {
+                            Text("View all assets")
+                        }
                     }
                 }
-
                 SectionTitle("Recent assets")
-                if (stats.recentAssets.isEmpty()) {
-                    EmptyState(
-                        title = "No assets yet",
-                        body = "Add an asset to see real Room-backed statistics here.",
-                        actionLabel = "Add asset",
-                        onAction = onAddAsset
+                stats.recentAssets.take(3).forEachIndexed { index, asset ->
+                    AssetListItem(
+                        asset = asset,
+                        categoryName = categoryName(asset, categories),
+                        displayCurrency = displayCurrency,
+                        dateFormat = dateFormat,
+                        onClick = { onAssetClick(asset.id) },
+                        thumbnailPath = thumbnailPaths[asset.id]
                     )
-                } else {
-                    stats.recentAssets.take(3).forEach { asset ->
-                        AssetListItem(
-                            asset = asset,
-                            categoryName = categoryName(asset, categories),
-                            displayCurrency = displayCurrency,
-                            dateFormat = dateFormat,
-                            onClick = { onAssetClick(asset.id) },
-                            thumbnailPath = thumbnailPaths[asset.id]
-                        )
-                        Spacer(Modifier.height(8.dp))
-                    }
+                    Spacer(Modifier.height(AssetGuardSpacing.space8))
+                }
+            }
+        }
+    }
+}
+
+private data class Breakdown(
+    val underWarranty: Int,
+    val expiringSoon: Int,
+    val expired: Int,
+    val noWarranty: Int
+)
+
+@Composable
+private fun DashboardHeader(onSearch: () -> Unit) {
+    val tokens = LocalAssetGuardColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = AssetGuardSpacing.space16, vertical = AssetGuardSpacing.space8),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Dashboard",
+                color = tokens.textPrimary,
+                style = MaterialTheme.typography.headlineSmall
+            )
+            Text(
+                text = "Your on-device asset overview",
+                color = tokens.textSecondary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        IconButton(onClick = onSearch) {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = "Search",
+                tint = tokens.textSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun CoverageCard(
+    percent: Int,
+    totalAssets: Int,
+    breakdown: Breakdown,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalAssetGuardColors.current
+    val animatedPercent = rememberAnimatedPercent(percent)
+    val animatedProgress = rememberAnimatedProgress(percent / 100f)
+    val ringColor = when {
+        percent >= 100 -> tokens.success
+        percent >= 50 -> tokens.primary
+        percent > 0 -> tokens.warning
+        else -> tokens.ringTrack
+    }
+    val verdict = when {
+        percent >= 100 -> "Fully covered"
+        percent >= 50 -> "Mostly covered"
+        percent > 0 -> "Needs attention"
+        else -> "No coverage yet"
+    }
+    val coveredCount = breakdown.underWarranty + breakdown.expiringSoon
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = tokens.surface,
+        shape = RoundedCornerShape(AssetGuardSpacing.card),
+        border = BorderStroke(AssetGuardBorders.card, tokens.cardBorder)
+    ) {
+        Row(
+            modifier = Modifier.padding(AssetGuardSpacing.space16),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(AssetGuardSizes.coverageRing),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier.size(AssetGuardSizes.coverageRing),
+                    color = ringColor,
+                    trackColor = tokens.ringTrack,
+                    strokeWidth = AssetGuardSizes.coverageRingStroke,
+                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "$animatedPercent%",
+                        color = tokens.textPrimary,
+                        style = NumeralStyles.large
+                    )
+                    Text(
+                        text = "covered",
+                        color = tokens.textSecondary,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
+            Spacer(Modifier.width(AssetGuardSpacing.space16))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Warranty Coverage",
+                    color = tokens.textSecondary,
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Text(
+                    text = verdict,
+                    color = tokens.textPrimary,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = "$coveredCount of $totalAssets assets under warranty",
+                    color = tokens.textSecondary,
+                    style = MaterialTheme.typography.bodyMedium.tnum()
+                )
+                Spacer(Modifier.height(AssetGuardSpacing.space8))
+                Row {
+                    CoverageMiniStat(value = breakdown.underWarranty, label = "Active", modifier = Modifier.weight(1f))
+                    CoverageMiniStat(value = breakdown.expiringSoon, label = "Expiring", modifier = Modifier.weight(1f))
+                    CoverageMiniStat(value = breakdown.expired, label = "Expired", modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -223,38 +341,305 @@ fun DashboardScreen(
 }
 
 @Composable
+private fun CoverageMiniStat(value: Int, label: String, modifier: Modifier = Modifier) {
+    val tokens = LocalAssetGuardColors.current
+    Column(modifier = modifier) {
+        Text(
+            text = value.toString(),
+            color = tokens.textPrimary,
+            style = NumeralStyles.medium
+        )
+        Text(
+            text = label,
+            color = tokens.textSecondary,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun TotalsCard(
+    totalsByCurrency: Map<String, Double>,
+    hasMixedCurrencies: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalAssetGuardColors.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = tokens.surface,
+        shape = RoundedCornerShape(AssetGuardSpacing.card),
+        border = BorderStroke(AssetGuardBorders.card, tokens.cardBorder)
+    ) {
+        Column(modifier = Modifier.padding(AssetGuardSpacing.space16)) {
+            Text(
+                text = "Totals by currency",
+                color = tokens.textPrimary,
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (totalsByCurrency.isEmpty()) {
+                Spacer(Modifier.height(AssetGuardSpacing.space8))
+                Text(
+                    text = "No priced assets yet.",
+                    color = tokens.textSecondary,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            } else {
+                Spacer(Modifier.height(AssetGuardSpacing.space8))
+                totalsByCurrency.entries.forEachIndexed { index, (code, total) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = code,
+                            color = tokens.textSecondary,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = formatCurrencyTotal(code, total),
+                            color = tokens.textPrimary,
+                            style = NumeralStyles.small
+                        )
+                    }
+                    if (index < totalsByCurrency.size - 1) {
+                        Spacer(Modifier.height(AssetGuardSpacing.space8))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(AssetGuardBorders.divider)
+                                .background(tokens.outline)
+                        )
+                        Spacer(Modifier.height(AssetGuardSpacing.space8))
+                    }
+                }
+                if (hasMixedCurrencies) {
+                    Spacer(Modifier.height(AssetGuardSpacing.space8))
+                    Text(
+                        text = "Mixed currencies — totals are not converted or combined.",
+                        color = tokens.textSecondary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpiringSoonRow(
+    asset: Asset,
+    categoryName: String,
+    daysRemaining: Long?,
+    onClick: () -> Unit,
+    thumbnailPath: String?,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalAssetGuardColors.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .pressScale(pressed)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+        color = tokens.surface,
+        shape = RoundedCornerShape(AssetGuardSpacing.card),
+        border = BorderStroke(AssetGuardBorders.card, tokens.cardBorder)
+    ) {
+        Row(
+            modifier = Modifier.padding(AssetGuardSpacing.space12),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(AssetGuardSizes.thumbnail)
+                    .clip(RoundedCornerShape(AssetGuardSpacing.input))
+                    .background(tokens.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                ThumbnailImage(path = thumbnailPath, modifier = Modifier.fillMaxSize()) {
+                    Icon(
+                        imageVector = Icons.Outlined.Inventory2,
+                        contentDescription = null,
+                        tint = tokens.primary
+                    )
+                }
+            }
+            Spacer(Modifier.width(AssetGuardSpacing.space12))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = asset.name,
+                    color = tokens.textPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = categoryName,
+                    color = tokens.textSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(AssetGuardSpacing.space4))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StatusPill(status = WarrantyStatus.EXPIRING_SOON)
+                    Spacer(Modifier.width(AssetGuardSpacing.space8))
+                    Text(
+                        text = expiringLabel(daysRemaining),
+                        color = tokens.warningContent,
+                        style = NumeralStyles.caption
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun expiringLabel(days: Long?): String = when (days) {
+    null -> "Expiring soon"
+    0L -> "Expires today"
+    1L -> "Expires tomorrow"
+    else -> "Expires in $days days"
+}
+
+@Composable
 private fun SectionTitle(title: String) {
+    val tokens = LocalAssetGuardColors.current
     Text(
         text = title,
+        color = tokens.textPrimary,
         style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        modifier = Modifier.padding(
+            horizontal = AssetGuardSpacing.space16,
+            vertical = AssetGuardSpacing.space12
+        )
     )
 }
 
 @Composable
-private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
+private fun DashboardSkeleton() {
     val tokens = LocalAssetGuardColors.current
-    Surface(
-        modifier = modifier,
-        color = tokens.surface,
-        shape = MaterialTheme.shapes.medium
+    val base = tokens.surfaceVariant
+    val highlight = tokens.surface
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 96.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = label,
-                color = tokens.textSecondary,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AssetGuardSpacing.space16, vertical = AssetGuardSpacing.space8),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 140.dp, height = 22.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .skeletonShimmer(base, highlight)
+                )
+                Spacer(Modifier.height(AssetGuardSpacing.space8))
+                Box(
+                    modifier = Modifier
+                        .size(width = 200.dp, height = 15.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .skeletonShimmer(base, highlight)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .skeletonShimmer(base, highlight)
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = value,
-                color = tokens.textPrimary,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        }
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AssetGuardSpacing.space16),
+            color = tokens.surface,
+            shape = RoundedCornerShape(AssetGuardSpacing.card),
+            border = BorderStroke(AssetGuardBorders.card, tokens.cardBorder)
+        ) {
+            Row(
+                modifier = Modifier.padding(AssetGuardSpacing.space16),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(AssetGuardSizes.coverageRing)
+                        .clip(RoundedCornerShape(48.dp))
+                        .skeletonShimmer(base, highlight)
+                )
+                Spacer(Modifier.width(AssetGuardSpacing.space16))
+                Column(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 120.dp, height = 13.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .skeletonShimmer(base, highlight)
+                    )
+                    Spacer(Modifier.height(AssetGuardSpacing.space8))
+                    Box(
+                        modifier = Modifier
+                            .size(width = 160.dp, height = 17.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .skeletonShimmer(base, highlight)
+                    )
+                    Spacer(Modifier.height(AssetGuardSpacing.space8))
+                    Box(
+                        modifier = Modifier
+                            .size(width = 180.dp, height = 15.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .skeletonShimmer(base, highlight)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(AssetGuardSpacing.space12))
+        repeat(3) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AssetGuardSpacing.space16, vertical = AssetGuardSpacing.space4),
+                color = tokens.surface,
+                shape = RoundedCornerShape(AssetGuardSpacing.card),
+                border = BorderStroke(AssetGuardBorders.card, tokens.cardBorder)
+            ) {
+                Row(
+                    modifier = Modifier.padding(AssetGuardSpacing.space12),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(AssetGuardSizes.thumbnail)
+                            .clip(RoundedCornerShape(AssetGuardSpacing.input))
+                            .skeletonShimmer(base, highlight)
+                    )
+                    Spacer(Modifier.width(AssetGuardSpacing.space12))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 140.dp, height = 15.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .skeletonShimmer(base, highlight)
+                        )
+                        Spacer(Modifier.height(AssetGuardSpacing.space8))
+                        Box(
+                            modifier = Modifier
+                                .size(width = 100.dp, height = 12.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .skeletonShimmer(base, highlight)
+                        )
+                    }
+                }
+            }
         }
     }
 }
