@@ -1,7 +1,5 @@
 package com.assetguard.app.ui.screens
 
-import com.assetguard.app.BuildConfig
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,7 +93,7 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(AssetGuardSpacing.space24))
             Text(
-                text = "Version ${BuildConfig.VERSION_NAME} · local-only foundation",
+                text = "Version 1.0-phase4 · local-only foundation",
                 color = tokens.textSecondary,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(AssetGuardSpacing.space16)

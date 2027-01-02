@@ -41,16 +41,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.assetguard.app.data.local.DocumentStore
+import com.assetguard.app.data.local.ReceiptCapture
+import com.assetguard.app.data.local.StoredDocumentFile
 import com.assetguard.app.ui.common.CameraPermissionNotice
 import com.assetguard.app.ui.common.ScreenHeader
 import com.assetguard.app.ui.common.openAppSettings
+import com.assetguard.app.util.OfflineOcr
 import java.io.File
 import kotlinx.coroutines.launch
 
 @Composable
 fun ReceiptCaptureScreen(
     onBack: () -> Unit,
-    onImageReady: (String) -> Unit
+    onReview: (ReceiptCapture) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -71,20 +74,29 @@ fun ReceiptCaptureScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { permissionGranted = it }
-    // Phase 6: stage the picked image as a temp cache file; the crop step
-    // owns rotation/crop + import + OCR from here.
+    suspend fun processStoredImage(stored: StoredDocumentFile) {
+        var ocrError: String? = null
+        val rawText = try {
+            OfflineOcr.recognize(context, stored.uri)
+        } catch (_: Exception) {
+            ocrError = "OCR is unavailable or the image is too unclear. Review and enter the fields manually; the photo is saved."
+            ""
+        }
+        onReview(ReceiptCapture(stored.uri, rawText, ocrError))
+    }
+
     fun processImageUri(uri: Uri) {
         if (busy) return
         busy = true
         error = null
         scope.launch {
             try {
-                val temporary = store.cacheImageFromUri(uri)
-                busy = false
-                onImageReady(temporary.absolutePath)
+                val stored = store.importImage(uri)
+                processStoredImage(stored)
             } catch (exception: Exception) {
-                busy = false
                 error = exception.message ?: "Unable to import this image"
+            } finally {
+                busy = false
             }
         }
     }
@@ -108,10 +120,17 @@ fun ReceiptCaptureScreen(
             ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                    // Hand the temp capture to the crop step; it deletes the
-                    // temp after import (or the app does on back-out).
-                    busy = false
-                    onImageReady(temporary.absolutePath)
+                    scope.launch {
+                        try {
+                            val stored = store.importCameraFile(temporary)
+                            processStoredImage(stored)
+                        } catch (exception: Exception) {
+                            error = exception.message ?: "Unable to save this photo"
+                        } finally {
+                            temporary.delete()
+                            busy = false
+                        }
+                    }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
@@ -247,7 +266,7 @@ fun ReceiptCaptureScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Next you can rotate and crop before the offline scan. Images stay in app-private storage.",
+                    text = "Images stay in app-private storage. OCR runs offline on this device.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }

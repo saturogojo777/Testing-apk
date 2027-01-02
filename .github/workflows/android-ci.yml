@@ -228,7 +228,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="phase6-qa-${{ github.sha }}"
+          tag="phase5-qa-${{ github.sha }}"
           apk="$(find release-apk -name 'app-debug.apk' | head -n 1)"
           rel_apk="$(find release-unsigned -name 'app-release-unsigned.apk' | head -n 1)"
           aab="$(find release-unsigned -name 'app-release.aab' | head -n 1)"
@@ -237,7 +237,7 @@ jobs:
           apk_size=$(stat -c %s "$apk")
           rel_size=$(stat -c %s "$rel_apk")
           aab_size=$(stat -c %s "$aab")
-          notes="Phase 6 QA artifacts built from commit ${{ github.sha }} by Android CI (R8 release build). CI compiled only — NOT device tested yet.
+          notes="Phase 5 QA artifacts built from commit ${{ github.sha }} by Android CI (R8 release build). CI compiled only — NOT device tested yet.
 
           - app-debug.apk: ${apk_size} bytes (installable QA build)
           - app-release-unsigned.apk: ${rel_size} bytes (R8, universal multi-ABI; unsigned — Play App Signing signs the AAB)
@@ -245,9 +245,9 @@ jobs:
           - mapping.txt: R8 deobfuscation mapping for this build"
           if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$tag" "$apk" "$rel_apk" "$aab" "$mapping" --repo "${{ github.repository }}" --clobber
-            gh release edit "$tag" --repo "${{ github.repository }}" --title "AssetGuard Phase 6 QA (${{ github.sha }})" --notes "$notes"
+            gh release edit "$tag" --repo "${{ github.repository }}" --title "AssetGuard Phase 5 QA (${{ github.sha }})" --notes "$notes"
           else
             gh release create "$tag" "$apk" "$rel_apk" "$aab" "$mapping" --repo "${{ github.repository }}" \
-              --title "AssetGuard Phase 6 QA (${{ github.sha }})" \
+              --title "AssetGuard Phase 5 QA (${{ github.sha }})" \
               --notes "$notes"
           fi

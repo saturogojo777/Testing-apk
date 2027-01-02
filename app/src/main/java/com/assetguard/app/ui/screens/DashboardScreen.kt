@@ -50,8 +50,7 @@ fun DashboardScreen(
     onSettings: () -> Unit,
     onAddAsset: () -> Unit,
     onAssetClick: (Long) -> Unit,
-    onSearch: () -> Unit,
-    thumbnailPaths: Map<Long, String> = emptyMap()
+    onSearch: () -> Unit
 ) {
     val tokens = LocalAssetGuardColors.current
     BottomNavigationShell(
@@ -189,8 +188,7 @@ fun DashboardScreen(
                             categoryName = categoryName(asset, categories),
                             displayCurrency = displayCurrency,
                             dateFormat = dateFormat,
-                            onClick = { onAssetClick(asset.id) },
-                            thumbnailPath = thumbnailPaths[asset.id]
+                            onClick = { onAssetClick(asset.id) }
                         )
                         Spacer(Modifier.height(8.dp))
                     }
@@ -211,8 +209,7 @@ fun DashboardScreen(
                             categoryName = categoryName(asset, categories),
                             displayCurrency = displayCurrency,
                             dateFormat = dateFormat,
-                            onClick = { onAssetClick(asset.id) },
-                            thumbnailPath = thumbnailPaths[asset.id]
+                            onClick = { onAssetClick(asset.id) }
                         )
                         Spacer(Modifier.height(8.dp))
                     }

@@ -2,11 +2,10 @@ package com.assetguard.app.util
 
 import com.assetguard.app.data.local.Asset
 import java.time.LocalDate
-import java.util.Locale
 
 enum class WarrantyFilter(val label: String) {
     ALL("All warranties"),
-    UNDER_WARRANTY("Active"),
+    UNDER_WARRANTY("Under warranty"),
     EXPIRING_SOON("Expiring ≤30d"),
     EXPIRED("Expired"),
     NO_WARRANTY("No warranty")
@@ -23,7 +22,6 @@ data class AssetQuery(
     val search: String = "",
     val warrantyFilter: WarrantyFilter = WarrantyFilter.ALL,
     val categoryId: Long? = null,
-    val currency: String? = null,
     val sort: AssetSort = AssetSort.NEWEST
 )
 
@@ -52,9 +50,7 @@ object AssetQueryUtils {
                 WarrantyFilter.NO_WARRANTY -> status == WarrantyStatus.NO_WARRANTY
             }
             val matchesCategory = query.categoryId == null || asset.categoryId == query.categoryId
-            val matchesCurrency = query.currency.isNullOrBlank() ||
-                asset.currency?.trim()?.equals(query.currency.trim(), ignoreCase = true) == true
-            matchesSearch && matchesWarranty && matchesCurrency
+            matchesSearch && matchesWarranty && matchesCategory
         }
 
         return when (query.sort) {
@@ -76,13 +72,4 @@ object AssetQueryUtils {
             )
         }
     }
-
-    /** Distinct normalized currency codes actually present on assets (Phase 6 filter sheet). */
-    fun presentCurrencies(assets: List<Asset>): List<String> =
-        assets.mapNotNull { asset ->
-            asset.currency
-                ?.trim()
-                ?.uppercase(Locale.ROOT)
-                ?.takeIf { it.isNotEmpty() }
-        }.distinct().sorted()
 }

@@ -1,10 +1,7 @@
 package com.assetguard.app.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,14 +22,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.assetguard.app.data.local.Asset
 import com.assetguard.app.data.local.Category
 import com.assetguard.app.data.local.Document
 import com.assetguard.app.data.local.Event
 import com.assetguard.app.ui.common.ScreenHeader
-import com.assetguard.app.ui.common.ThumbnailImage
 import com.assetguard.app.ui.theme.EmptyState
 import com.assetguard.app.ui.theme.LocalAssetGuardColors
 import com.assetguard.app.ui.theme.StatusPill
@@ -53,7 +48,6 @@ fun AssetPassportScreen(
     onEdit: () -> Unit,
     onDelete: (Long) -> Unit,
     documents: List<Document> = emptyList(),
-    heroImagePath: String? = null,
     onDocuments: () -> Unit = {},
     onWarranty: () -> Unit = {},
     onExport: () -> Unit = {}
@@ -81,22 +75,6 @@ fun AssetPassportScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenHeader(title = asset.name, onBack = onBack)
-        if (heroImagePath != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(170.dp)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(tokens.surfaceVariant)
-            ) {
-                ThumbnailImage(
-                    path = heroImagePath,
-                    targetPx = 640,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
         Column(
             modifier = Modifier
                 .fillMaxSize()

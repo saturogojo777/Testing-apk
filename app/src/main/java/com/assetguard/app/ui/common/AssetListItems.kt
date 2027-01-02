@@ -26,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,8 +46,7 @@ fun AssetListContent(
     displayCurrency: DisplayCurrency,
     dateFormat: DateFormat,
     onAssetClick: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-    thumbnailPaths: Map<Long, String> = emptyMap()
+    modifier: Modifier = Modifier
 ) {
     val categoryNames = remember(categories) {
         categories.associate { it.id to it.name }
@@ -64,8 +62,7 @@ fun AssetListContent(
                 categoryName = categoryNames[asset.categoryId] ?: "Uncategorized",
                 displayCurrency = displayCurrency,
                 dateFormat = dateFormat,
-                onClick = { onAssetClick(asset.id) },
-                thumbnailPath = thumbnailPaths[asset.id]
+                onClick = { onAssetClick(asset.id) }
             )
         }
     }
@@ -77,8 +74,7 @@ fun AssetListItem(
     categoryName: String,
     displayCurrency: DisplayCurrency,
     dateFormat: DateFormat,
-    onClick: () -> Unit,
-    thumbnailPath: String? = null
+    onClick: () -> Unit
 ) {
     val tokens = LocalAssetGuardColors.current
     val evaluation = WarrantyUtils.evaluate(
@@ -99,17 +95,14 @@ fun AssetListItem(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tokens.surfaceVariant),
+                    .background(tokens.surfaceVariant, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                ThumbnailImage(path = thumbnailPath, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = Icons.Outlined.Inventory2,
-                        contentDescription = null,
-                        tint = tokens.primary
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Outlined.Inventory2,
+                    contentDescription = null,
+                    tint = tokens.primary
+                )
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -149,81 +142,6 @@ fun AssetListItem(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-        }
-    }
-}
-
-/** Phase 6: calm 2-column vault card for the Assets grid mode. */
-@Composable
-fun AssetGridCard(
-    asset: Asset,
-    categoryName: String,
-    displayCurrency: DisplayCurrency,
-    onClick: () -> Unit,
-    thumbnailPath: String? = null
-) {
-    val tokens = LocalAssetGuardColors.current
-    val evaluation = WarrantyUtils.evaluate(
-        FormatUtils.fromEpoch(asset.warrantyEnd),
-        LocalDate.now()
-    )
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        color = tokens.surface,
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(72.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tokens.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                ThumbnailImage(path = thumbnailPath, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = Icons.Outlined.Inventory2,
-                        contentDescription = null,
-                        tint = tokens.primary,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = asset.name,
-                color = tokens.textPrimary,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = listOfNotNull(asset.brand.takeIf { it.isNotBlank() }, categoryName)
-                    .joinToString(" · "),
-                color = tokens.textSecondary,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StatusPill(status = evaluation.status)
-                Spacer(Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = FormatUtils.formatMoney(
-                    asset.purchasePrice,
-                    DisplayCurrency.fromCode(asset.currency) ?: displayCurrency
-                ),
-                color = tokens.textPrimary,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }

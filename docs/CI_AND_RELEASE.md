@@ -9,12 +9,12 @@
 | Job | Permissions | Purpose |
 |---|---|---|
 | `android` | `contents: read` | Checkout, JDK 17, Android 36 SDK, then `lintDebug`, `testDebugUnitTest`, `compileDebugAndroidTestKotlin`, `assembleDebug`, and (Phase 5) R8 `assembleRelease` + `bundleRelease`. Uploads the debug APK artifact, the unsigned release APK/AAB, and the release `mapping.txt` (30-day retention), and — with `if: always()` — lint (`lint-results*.html/.xml`) and unit-test (`test-results/`, `reports/tests/`) diagnostics, so failures can be inspected without temporary diagnostic commits. |
-| `release` | `contents: write` | Runs only `needs: android` with `if: success() && github.event_name == 'push'`. Downloads the debug APK, unsigned release APK/AAB, and R8 `mapping.txt` artifacts and publishes them to a GitHub release tagged `phase6-qa-<full-sha>` (created, or updated with `--clobber` on re-runs of the same commit; asset byte sizes are embedded in the release notes). Pull-request runs never publish releases. |
+| `release` | `contents: write` | Runs only `needs: android` with `if: success() && github.event_name == 'push'`. Downloads the debug APK, unsigned release APK/AAB, and R8 `mapping.txt` artifacts and publishes them to a GitHub release tagged `phase5-qa-<full-sha>` (created, or updated with `--clobber` on re-runs of the same commit; asset byte sizes are embedded in the release notes). Pull-request runs never publish releases. |
 
 Each push therefore produces a direct APK download at:
 
 ```
-https://github.com/saturogojo777/Testing-apk/releases/tag/phase6-qa-<commit-sha>
+https://github.com/saturogojo777/Testing-apk/releases/tag/phase5-qa-<commit-sha>
 ```
 
 (assets: `app-debug.apk`, `app-release-unsigned.apk`, `app-release.aab`,

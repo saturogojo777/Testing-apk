@@ -9,9 +9,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
-import com.assetguard.app.util.CropMath
 import com.assetguard.app.util.ImageSizing
-import com.assetguard.app.util.NormalizedRect
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -94,103 +92,6 @@ class DocumentStore(context: Context) {
     fun restoredThumbnailFile(documentFile: File): File =
         File(thumbnailRoot, "${documentFile.nameWithoutExtension}_thumb.jpg")
 
-    /** Copies a picked image into a temp cache file for the crop step. Caller owns deletion. */
-    suspend fun cacheImageFromUri(uri: Uri): File = withContext(Dispatchers.IO) {
-        copyToCache(uri)
-    }
-
-    /**
-     * Phase 6 receipt pipeline: EXIF orientation, user rotation (90° steps),
-     * optional normalized crop, then the standard 1600px + thumbnail store.
-     * The source temp file is always deleted, mirroring [importCameraFile].
-     */
-    suspend fun importProcessedImage(
-        source: File,
-        rotationDegreesCw: Int,
-        crop: NormalizedRect?
-    ): StoredDocumentFile = withContext(Dispatchers.IO) {
-        try {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(source.absolutePath, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-                throw IOException("Unable to decode image")
-            }
-            val sample = ImageSizing.decoderSampleSize(
-                bounds.outWidth,
-                bounds.outHeight,
-                ImageSizing.MAX_LONG_EDGE
-            )
-            val options = BitmapFactory.Options().apply { inSampleSize = sample }
-            val decoded = BitmapFactory.decodeFile(source.absolutePath, options)
-                ?: throw IOException("Unable to decode image")
-            var croppedReference: Bitmap? = null
-            var rotatedReference: Bitmap? = null
-            var orientedReference: Bitmap? = null
-            try {
-                val oriented = applyExifRotation(source, decoded)
-                orientedReference = oriented
-                val rotated = rotateBitmap(oriented, rotationDegreesCw)
-                rotatedReference = rotated
-                val finalBitmap = if (crop == null || crop == NormalizedRect.FULL) {
-                    rotated
-                } else {
-                    val pixels = CropMath.toPixelRect(crop, rotated.width, rotated.height)
-                        ?: throw IOException("Image is too small to crop")
-                    Bitmap.createBitmap(
-                        rotated, pixels.left, pixels.top, pixels.width, pixels.height
-                    ).also { croppedReference = it }
-                }
-                writeScaledAndThumbnail(finalBitmap)
-            } finally {
-                if (croppedReference !== null && croppedReference !== rotatedReference) {
-                    croppedReference?.recycle()
-                }
-                if (rotatedReference !== null && rotatedReference !== orientedReference) {
-                    rotatedReference?.recycle()
-                }
-                if (orientedReference !== null && orientedReference !== decoded) {
-                    orientedReference?.recycle()
-                }
-                if (!decoded.isRecycled) decoded.recycle()
-            }
-        } finally {
-            source.delete()
-        }
-    }
-
-    /**
-     * Decodes an EXIF-oriented, optionally rotated preview bitmap for the crop
-     * UI. Returns null for missing/undecodable files. Caller owns the bitmap.
-     */
-    suspend fun loadOrientedPreview(
-        path: String,
-        extraRotationDegreesCw: Int = 0,
-        maxEdge: Int = 1024
-    ): Bitmap? = withContext(Dispatchers.IO) {
-        val file = File(path)
-        if (!file.isFile) return@withContext null
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.absolutePath, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
-        val sample = ImageSizing.decoderSampleSize(bounds.outWidth, bounds.outHeight, maxEdge)
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        val decoded = BitmapFactory.decodeFile(file.absolutePath, options)
-            ?: return@withContext null
-        val oriented = applyExifRotation(file, decoded)
-        val rotated = rotateBitmap(oriented, extraRotationDegreesCw)
-        listOf(decoded, oriented)
-            .filter { it !== rotated }
-            .forEach { if (!it.isRecycled) it.recycle() }
-        rotated
-    }
-
-    private fun rotateBitmap(bitmap: Bitmap, degreesCw: Int): Bitmap {
-        val degrees = ((degreesCw % 360) + 360) % 360
-        if (degrees == 0) return bitmap
-        val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
-        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-    }
-
     private fun compressImage(source: File): StoredDocumentFile {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(source.absolutePath, bounds)
@@ -206,39 +107,25 @@ class DocumentStore(context: Context) {
         val decoded = BitmapFactory.decodeFile(source.absolutePath, options)
             ?: throw IOException("Unable to decode image")
         var orientedReference: Bitmap? = null
-        try {
-            val oriented = applyExifRotation(source, decoded)
-            orientedReference = oriented
-            return writeScaledAndThumbnail(oriented)
-        } finally {
-            if (orientedReference !== null && orientedReference !== decoded) {
-                orientedReference.recycle()
-            }
-            if (!decoded.isRecycled) decoded.recycle()
-        }
-    }
-
-    /**
-     * Scales [source] to the 1600px long-edge budget, writes the main JPEG and
-     * its 256px thumbnail, and cleans up partials on failure. Intermediate
-     * bitmaps created here are recycled; [source] stays caller-owned.
-     */
-    private fun writeScaledAndThumbnail(source: Bitmap): StoredDocumentFile {
-        val mainSize = ImageSizing.fitWithin(
-            source.width,
-            source.height,
-            ImageSizing.MAX_LONG_EDGE
-        )
-        val scaled = if (source.width == mainSize.width && source.height == mainSize.height) {
-            source
-        } else {
-            Bitmap.createScaledBitmap(source, mainSize.width, mainSize.height, true)
-        }
+        var scaledReference: Bitmap? = null
         var thumbnailReference: Bitmap? = null
         var mainFile: File? = null
         var thumbFile: File? = null
         var succeeded = false
         try {
+            val oriented = applyExifRotation(source, decoded)
+            orientedReference = oriented
+            val mainSize = ImageSizing.fitWithin(
+                oriented.width,
+                oriented.height,
+                ImageSizing.MAX_LONG_EDGE
+            )
+            val scaled = if (oriented.width == mainSize.width && oriented.height == mainSize.height) {
+                oriented
+            } else {
+                Bitmap.createScaledBitmap(oriented, mainSize.width, mainSize.height, true)
+            }
+            scaledReference = scaled
             val thumbSize = ImageSizing.fitWithin(
                 scaled.width,
                 scaled.height,
@@ -268,10 +155,17 @@ class DocumentStore(context: Context) {
                 mainFile?.delete()
                 thumbFile?.delete()
             }
-            if (thumbnailReference !== null && thumbnailReference !== scaled) {
+            if (thumbnailReference !== scaledReference &&
+                thumbnailReference !== orientedReference &&
+                thumbnailReference !== decoded
+            ) {
                 thumbnailReference?.recycle()
             }
-            if (scaled !== source) scaled.recycle()
+            if (scaledReference !== orientedReference && scaledReference !== decoded) {
+                scaledReference?.recycle()
+            }
+            if (orientedReference !== decoded) orientedReference?.recycle()
+            if (!decoded.isRecycled) decoded.recycle()
         }
     }
 
