@@ -148,8 +148,7 @@ fun BottomNavigationShell(
                 containerColor = tokens.primary,
                 contentColor = tokens.onPrimary,
                 elevation = FloatingActionButtonDefaults.elevation(
-                    tonalElevation = 0.dp,
-                    shadowElevation = AssetGuardElevation.fab
+                    defaultElevation = AssetGuardElevation.fab
                 )
             ) {
                 Icon(
